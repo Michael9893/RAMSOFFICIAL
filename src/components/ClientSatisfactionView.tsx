@@ -29,6 +29,8 @@ import {
   Plus,
   X,
   MessageSquare,
+  LifeBuoy,
+  Globe,
 } from 'lucide-react';
 import { AdminFormUploadModal } from './AdminFormUploadModal.tsx';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal.tsx';
@@ -40,6 +42,7 @@ interface ClientSatisfactionViewProps {
   onPreviewDriveLink: (file: SopFile) => void;
   onRefreshData: () => void;
   onOpenLogin: () => void;
+  onNavigateToTab?: (tab: 'client-satisfaction' | 'ticketing' | 'rmds') => void;
   theme?: 'light' | 'dark';
 }
 
@@ -50,6 +53,7 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
   onPreviewDriveLink,
   onRefreshData,
   onOpenLogin,
+  onNavigateToTab,
   theme = 'light',
 }) => {
   const isDark = theme === 'dark';
@@ -181,6 +185,50 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
 
   return (
     <div className="space-y-6">
+      {/* Assistance & Feedback Forms Sub-Navigation */}
+      <div className={`p-2.5 rounded-2xl border flex items-center justify-between gap-2 flex-wrap ${
+        isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'
+      }`}>
+        <div className="flex items-center gap-1 sm:gap-2 flex-wrap">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-2">
+            Assistance & Forms:
+          </span>
+          <button
+            type="button"
+            className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-default flex items-center gap-1.5 bg-rose-500 text-white shadow-xs"
+          >
+            <HeartHandshake className="w-3.5 h-3.5 text-white" />
+            <span>Client Satisfaction (CSF)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateToTab?.('ticketing')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+              isDark
+                ? 'text-slate-300 hover:bg-slate-800'
+                : 'text-slate-700 hover:bg-white hover:shadow-2xs'
+            }`}
+          >
+            <LifeBuoy className="w-3.5 h-3.5 text-amber-500" />
+            <span>Ticketing Support</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onNavigateToTab?.('rmds')}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+              isDark
+                ? 'text-slate-300 hover:bg-slate-800'
+                : 'text-slate-700 hover:bg-white hover:shadow-2xs'
+            }`}
+          >
+            <Globe className="w-3.5 h-3.5 text-blue-500" />
+            <span>RMDS</span>
+          </button>
+        </div>
+      </div>
+
       {/* 1. Header Banner */}
       <div className={`p-6 sm:p-8 rounded-2xl border shadow-sm transition-colors ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-gradient-to-r from-sky-50 via-white to-blue-50 border-sky-100'

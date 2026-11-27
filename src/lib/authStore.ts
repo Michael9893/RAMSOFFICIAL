@@ -40,6 +40,7 @@ export interface SopFile {
   uploadedAt: string;
   description?: string;
   downloadCount: number;
+  sopCleanupVersion?: number;
 }
 
 export type MessengerialCategory = 'CO.PSP' | 'PSP' | 'POSTAL';
@@ -291,78 +292,6 @@ const DEFAULT_USERS: AppUser[] = [
 
 const INITIAL_SOP_FILES: SopFile[] = [
   {
-    id: 'sop-file-1',
-    sopId: 'disposal',
-    sopTitle: 'Request for Diposal of Valueless Records',
-    fileName: 'NAP-Form-1-Authority-to-Dispose-2025.pdf',
-    fileSize: '420 KB',
-    fileType: 'application/pdf',
-    fileData: 'data:application/pdf;base64,JVBERi0xLjQKJUZpbGUgY29udGVudHMgZm9yIE5BUCBGb3JtIDEgQXV0aG9yaXR5IHRvIERpc3Bvc2UgUmVjb3JkcyAtIEFEIFJBTVM=',
-    isDriveLink: false,
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-01 10:15 AM',
-    description: 'Official National Archives of the Philippines Authority to Dispose Form.',
-    downloadCount: 14,
-  },
-  {
-    id: 'sop-drive-1',
-    sopId: 'disposal',
-    sopTitle: 'Request for Diposal of Valueless Records',
-    fileName: 'Official Google Drive Repository: Disposal Guidelines & Inspection Vault',
-    fileSize: 'Google Drive',
-    fileType: 'google-drive',
-    fileData: 'https://drive.google.com/drive/folders/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs',
-    isDriveLink: true,
-    driveUrl: 'https://drive.google.com/drive/folders/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs',
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-03 01:20 PM',
-    description: 'Shared Google Drive folder with disposal directives and regional inspection photo archives.',
-    downloadCount: 31,
-  },
-  {
-    id: 'sop-file-2',
-    sopId: 'archival',
-    sopTitle: 'Request for Archival of Vital/Permanent Records',
-    fileName: 'Archival-Transfer-List-Template.xlsx',
-    fileSize: '185 KB',
-    fileType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    fileData: 'data:text/plain;base64,QXJjaGl2YWwgVHJhbnNmZXIgTGlzdCBJbnZlbnRvcnkgVGVtcGxhdGUgZm9yIFZpdGFsIFJlY29yZHM=',
-    isDriveLink: false,
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-05 02:40 PM',
-    description: 'Master checklist and accession form for permanent archival transfer.',
-    downloadCount: 8,
-  },
-  {
-    id: 'sop-file-3',
-    sopId: 'messengerial',
-    sopTitle: 'Request for Messengerial Services',
-    fileName: 'Messengerial-Service-Slip-MSS.docx',
-    fileSize: '95 KB',
-    fileType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    fileData: 'data:text/plain;base64,TWVzc2VuZ2VyaWFsIFNlcnZpY2UgU2xpcCAoTVNTKSBGb3Jt',
-    isDriveLink: false,
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-12 11:00 AM',
-    description: 'Inter-agency routing dispatch voucher for courier services.',
-    downloadCount: 22,
-  },
-  {
-    id: 'sop-drive-messengerial',
-    sopId: 'messengerial',
-    sopTitle: 'Request for Messengerial Services',
-    fileName: 'SOP on Messengerial Services & Mail Routing (Google Docs)',
-    fileSize: 'Google Docs',
-    fileType: 'google-drive',
-    fileData: 'https://docs.google.com/document/d/1XyZ_Messengerial_Services_SOP_Guidelines/preview',
-    isDriveLink: true,
-    driveUrl: 'https://docs.google.com/document/d/1XyZ_Messengerial_Services_SOP_Guidelines/preview',
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-12 11:15 AM',
-    description: 'Official Standard Operating Procedure on Courier & Postal Messengerial Dispatches (CO.PSP, PSP, POSTAL).',
-    downloadCount: 46,
-  },
-  {
     id: 'csf-drive-form',
     sopId: 'client-satisfaction',
     sopTitle: 'Client Satisfaction Measurement (CSM/CSF) Form',
@@ -449,76 +378,6 @@ const INITIAL_SOP_FILES: SopFile[] = [
     description: 'DSWD Field Office 1 Regional Operations and records registry forms repository.',
     downloadCount: 52,
   },
-  {
-    id: 'rds-file-1',
-    sopId: 'resource-rds',
-    sopTitle: 'Records Disposition Schedule (RDS)',
-    fileName: 'All RDS (DSWD).pdf',
-    fileSize: '1.2 MB',
-    fileType: 'application/pdf',
-    fileData: 'data:application/pdf;base64,JVBERi0xLjQKJURTV0QgQWxsIFJlY29yZHMgRGlzcG9zaXRpb24gU2NoZWR1bGUgKEFEIFJBTVMp',
-    isDriveLink: false,
-    uploadedBy: 'Records Administration Management Section FO 01',
-    uploadedAt: 'Feb 26 Records Administration Management Section FO 01',
-    description: 'Master compilation of all Department of Social Welfare and Development records disposition schedules.',
-    downloadCount: 42,
-  },
-  {
-    id: 'rds-file-2',
-    sopId: 'resource-rds',
-    sopTitle: 'Records Disposition Schedule (RDS)',
-    fileName: 'NAP_General_Circular_No_5.pdf',
-    fileSize: '840 KB',
-    fileType: 'application/pdf',
-    fileData: 'data:application/pdf;base64,JVBERi0xLjQKJU5BUCBHZW5lcmFsIENpcmN1bGFyIE5vLiA1IC0gR2VuZXJhbCBDaXJjdWxhciBHdWlkZWxpbmVz',
-    isDriveLink: false,
-    uploadedBy: 'Records Administration Management Section FO 01',
-    uploadedAt: 'Jan 19 Records Administration Management Section FO 01',
-    description: 'National Archives of the Philippines General Circular No. 5 guidelines on disposition.',
-    downloadCount: 28,
-  },
-  {
-    id: 'rds-file-3',
-    sopId: 'resource-rds',
-    sopTitle: 'Records Disposition Schedule (RDS)',
-    fileName: 'RDS 2007 (DSWD).pdf',
-    fileSize: '950 KB',
-    fileType: 'application/pdf',
-    fileData: 'data:application/pdf;base64,JVBERi0xLjQKJURTV0QgUmVjb3JkcyBEaXNwb3NpdGlvbiBTY2hlZHVsZSAyMDA3',
-    isDriveLink: false,
-    uploadedBy: 'Records Administration Management Section FO 01',
-    uploadedAt: 'Jan 20 Records Administration Management Section FO 01',
-    description: 'Records Disposition Schedule Series 2007 approved inventory.',
-    downloadCount: 15,
-  },
-  {
-    id: 'rds-file-4',
-    sopId: 'resource-rds',
-    sopTitle: 'Records Disposition Schedule (RDS)',
-    fileName: 'RDS 2015 (DSWD).pdf',
-    fileSize: '1.1 MB',
-    fileType: 'application/pdf',
-    fileData: 'data:application/pdf;base64,JVBERi0xLjQKJURTV0QgUmVjb3JkcyBEaXNwb3NpdGlvbiBTY2hlZHVsZSAyMDE1',
-    isDriveLink: false,
-    uploadedBy: 'Records Administration Management Section FO 01',
-    uploadedAt: 'Jan 23 Records Administration Management Section FO 01',
-    description: 'Records Disposition Schedule Series 2015 updated retention periods.',
-    downloadCount: 23,
-  },
-  {
-    id: 'rds-file-5',
-    sopId: 'resource-rds',
-    sopTitle: 'Records Disposition Schedule (RDS)',
-    fileName: 'RDS 2022 (DSWD).pdf',
-    fileSize: '1.4 MB',
-    fileType: 'application/pdf',
-    fileData: 'data:application/pdf;base64,JVBERi0xLjQKJURTV0QgUmVjb3JkcyBEaXNwb3NpdGlvbiBTY2hlZHVsZSAyMDIy',
-    isDriveLink: false,
-    uploadedBy: 'Records Administration Management Section FO 01',
-    uploadedAt: 'Jan 20 Records Administration Management Section FO 01',
-    description: 'Records Disposition Schedule Series 2022 latest revision and operational schedule.',
-    downloadCount: 36,
-  },
 ];
 
 const STORAGE_KEY_USERS = 'rams_users_v4';
@@ -543,6 +402,27 @@ export function cleanFirestorePayload<T extends Record<string, any>>(obj: T): Re
   return clean;
 }
 
+const SOP_CATEGORY_IDS = new Set(SOP_CATEGORIES.map((c) => c.id));
+const SEEDED_SOP_FILE_IDS = new Set([
+  'sop-file-1',
+  'sop-drive-1',
+  'sop-file-2',
+  'sop-file-3',
+  'sop-drive-messengerial',
+  'rds-file-1',
+  'rds-file-2',
+  'rds-file-3',
+  'rds-file-4',
+  'rds-file-5',
+]);
+
+function isLegacyRemovedSopFile(file: Partial<SopFile>): boolean {
+  if (file.id && SEEDED_SOP_FILE_IDS.has(file.id)) return true;
+  if (file.sopId && SOP_CATEGORY_IDS.has(file.sopId) && file.sopCleanupVersion !== 2) return true;
+  if (file.sopId === 'resource-rds' && file.sopCleanupVersion !== 3) return true;
+  return false;
+}
+
 export function sanitizeFileForFirestore(file: Partial<SopFile>): SopFile {
   return {
     id: String(file.id || `file-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`),
@@ -558,6 +438,7 @@ export function sanitizeFileForFirestore(file: Partial<SopFile>): SopFile {
     uploadedAt: String(file.uploadedAt || new Date().toLocaleDateString('en-US')),
     description: String(file.description || ''),
     downloadCount: typeof file.downloadCount === 'number' ? file.downloadCount : 0,
+    ...(typeof file.sopCleanupVersion === 'number' ? { sopCleanupVersion: file.sopCleanupVersion } : {}),
   };
 }
 
@@ -645,20 +526,16 @@ export function getStoredSopFiles(): SopFile[] {
     const raw = localStorage.getItem(STORAGE_KEY_FILES);
     if (raw) {
       const parsed: SopFile[] = JSON.parse(raw);
-      // Ensure administrative issuances files and mock ticketing forms are removed per user request
+      // Ensure administrative issuances files, mock ticketing forms, and legacy SOP files are removed per user request
       const filtered = parsed.filter(
         (f) =>
           f.sopId !== 'issuance-2025' &&
           f.sopId !== 'issuance-2026' &&
-          f.id !== 'tkt-drive-form'
+          f.id !== 'tkt-drive-form' &&
+          !isLegacyRemovedSopFile(f)
       );
       const sanitized = filtered.map((f) => sanitizeFileForFirestore(f));
-      let updated = [...sanitized];
-      if (!updated.some((f) => f.sopId === 'resource-rds')) {
-        const rdsInitial = INITIAL_SOP_FILES.filter((f) => f.sopId === 'resource-rds').map(sanitizeFileForFirestore);
-        updated = [...updated, ...rdsInitial];
-      }
-      return updated;
+      return sanitized;
     }
   } catch (e) {
     console.error(e);
@@ -668,9 +545,14 @@ export function getStoredSopFiles(): SopFile[] {
 
 export function saveStoredSopFiles(files: SopFile[]): void {
   try {
-    // Filter out any administrative issuances to ensure they remain empty
+    // Filter out any administrative issuances and legacy SOP files to ensure they remain clean
     const sanitized = files
-      .filter((f) => f.sopId !== 'issuance-2025' && f.sopId !== 'issuance-2026')
+      .filter(
+        (f) =>
+          f.sopId !== 'issuance-2025' &&
+          f.sopId !== 'issuance-2026' &&
+          !isLegacyRemovedSopFile(f)
+      )
       .map((f) => sanitizeFileForFirestore(f));
     localStorage.setItem(STORAGE_KEY_FILES, JSON.stringify(sanitized));
   } catch (e) {
@@ -781,18 +663,12 @@ export function subscribeToSopFiles(callback: (files: SopFile[]) => void): () =>
         const list: SopFile[] = [];
         snapshot.forEach((d) => {
           const item = sanitizeFileForFirestore(d.data() as Partial<SopFile>);
+          if (isLegacyRemovedSopFile(item) || item.id === 'tkt-drive-form') {
+            deleteDoc(doc(db, 'sopFiles', d.id)).catch(() => {});
+            return;
+          }
           list.push(item);
         });
-
-        // Ensure RDS resource files exist in Firestore
-        if (!list.some((f) => f.sopId === 'resource-rds')) {
-          const rdsInitial = INITIAL_SOP_FILES.filter((f) => f.sopId === 'resource-rds');
-          for (const rf of rdsInitial) {
-            const clean = sanitizeFileForFirestore(rf);
-            list.push(clean);
-            setDoc(doc(db, 'sopFiles', clean.id), cleanFirestorePayload(clean)).catch(() => {});
-          }
-        }
 
         saveStoredSopFiles(list);
         callback(list);
@@ -1008,7 +884,12 @@ export async function deleteUser(userId: string): Promise<void> {
 }
 
 export async function uploadSopFile(file: SopFile): Promise<void> {
-  const clean = sanitizeFileForFirestore(file);
+  const stamped: SopFile = SOP_CATEGORY_IDS.has(file.sopId)
+    ? { ...file, sopCleanupVersion: 2 }
+    : file.sopId === 'resource-rds'
+    ? { ...file, sopCleanupVersion: 3 }
+    : file;
+  const clean = sanitizeFileForFirestore(stamped);
 
   // Immediate local update
   const current = getStoredSopFiles();

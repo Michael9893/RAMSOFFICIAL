@@ -18,6 +18,7 @@ import {
   Bell,
   HeartHandshake,
   LifeBuoy,
+  Globe,
 } from 'lucide-react';
 import { AppNotification } from '../lib/notificationStore.ts';
 
@@ -29,7 +30,8 @@ export type AppTab =
   | 'issuances-2026'
   | 'issuances-all'
   | 'client-satisfaction'
-  | 'ticketing';
+  | 'ticketing'
+  | 'rmds';
 
 interface HeroBannerProps {
   currentUser: AppUser | null;
@@ -278,7 +280,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 onClick={() => setServicesDropdownOpen(!servicesDropdownOpen)}
                 onMouseEnter={() => setServicesDropdownOpen(true)}
                 className={`transition-colors cursor-pointer flex items-center gap-1.5 py-1 ${
-                  activeTab === 'client-satisfaction' || activeTab === 'ticketing'
+                  activeTab === 'client-satisfaction' || activeTab === 'ticketing' || activeTab === 'rmds'
                     ? 'text-amber-300 font-bold border-b-2 border-amber-300 pb-0.5'
                     : 'text-sky-100 hover:text-white'
                 }`}
@@ -337,6 +339,28 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                     </div>
                     <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-amber-100 text-amber-800">
                       Helpdesk
+                    </span>
+                  </button>
+
+                  {/* RMDS option */}
+                  <button
+                    onClick={() => {
+                      setServicesDropdownOpen(false);
+                      onSelectTab('rmds');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`w-full text-left px-4 py-2 text-[13px] font-medium transition-colors cursor-pointer flex items-center justify-between ${
+                      activeTab === 'rmds'
+                        ? 'bg-blue-50 text-blue-900 font-bold'
+                        : 'text-slate-700 hover:bg-blue-50 hover:text-blue-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-blue-500" />
+                      <span>RMDS</span>
+                    </div>
+                    <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-blue-100 text-blue-800">
+                      Portal
                     </span>
                   </button>
 
@@ -587,6 +611,21 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               >
                 <LifeBuoy className="w-3.5 h-3.5 text-amber-300" />
                 <span>Ticketing Support</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  onSelectTab('rmds');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-bold transition-colors flex items-center gap-1.5 ${
+                  activeTab === 'rmds'
+                    ? 'bg-blue-500 text-white font-black'
+                    : 'bg-[#173273] text-sky-100 hover:bg-[#20408d]'
+                }`}
+              >
+                <Globe className="w-3.5 h-3.5 text-blue-300" />
+                <span>RMDS</span>
               </button>
 
               <button

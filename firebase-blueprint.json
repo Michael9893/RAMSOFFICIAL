@@ -33,7 +33,8 @@
         "uploadedBy": { "type": "string" },
         "uploadedAt": { "type": "string" },
         "description": { "type": "string" },
-        "downloadCount": { "type": "number" }
+        "downloadCount": { "type": "number" },
+        "sopCleanupVersion": { "type": "number" }
       },
       "required": ["id", "sopId", "sopTitle", "fileName", "fileData", "uploadedBy", "uploadedAt"]
     }

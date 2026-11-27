@@ -38,6 +38,7 @@ import { AdministrativeIssuancesView } from './components/AdministrativeIssuance
 import { MessengerialView } from './components/MessengerialView.tsx';
 import { ClientSatisfactionView } from './components/ClientSatisfactionView.tsx';
 import { TicketingSupportView } from './components/TicketingSupportView.tsx';
+import { RmdsView } from './components/RmdsView.tsx';
 import {
   subscribeToNotifications,
   getStoredNotifications,
@@ -284,7 +285,8 @@ export default function App() {
             sectionId === 'messengerial' ||
             sectionId === 'resources' ||
             sectionId === 'client-satisfaction' ||
-            sectionId === 'ticketing'
+            sectionId === 'ticketing' ||
+            sectionId === 'rmds'
           ) {
             setActiveTab(sectionId as AppTab);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -440,6 +442,7 @@ export default function App() {
             onPreviewDriveLink={(file) => setPreviewDriveFile(file)}
             onRefreshData={handleRefreshData}
             onOpenLogin={() => setIsLoginModalOpen(true)}
+            onNavigateToTab={setActiveTab}
             theme={theme}
           />
         ) : activeTab === 'ticketing' ? (
@@ -451,6 +454,18 @@ export default function App() {
             onPreviewDriveLink={(file) => setPreviewDriveFile(file)}
             onRefreshData={handleRefreshData}
             onOpenLogin={() => setIsLoginModalOpen(true)}
+            onNavigateToTab={setActiveTab}
+            theme={theme}
+          />
+        ) : activeTab === 'rmds' ? (
+          /* RMDS (RECORDS MANAGEMENT & DISPOSAL SYSTEM) TAB */
+          <RmdsView
+            currentUser={currentUser}
+            files={sopFiles}
+            onPreviewDriveLink={(file) => setPreviewDriveFile(file)}
+            onRefreshData={handleRefreshData}
+            onOpenLogin={() => setIsLoginModalOpen(true)}
+            onNavigateToTab={setActiveTab}
             theme={theme}
           />
         ) : (
@@ -589,7 +604,8 @@ export default function App() {
             sectionId === 'messengerial' ||
             sectionId === 'resources' ||
             sectionId === 'client-satisfaction' ||
-            sectionId === 'ticketing'
+            sectionId === 'ticketing' ||
+            sectionId === 'rmds'
           ) {
             setActiveTab(sectionId as AppTab);
             window.scrollTo({ top: 0, behavior: 'smooth' });

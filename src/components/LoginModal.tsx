@@ -7,6 +7,7 @@ import {
   UserRole,
   DSWD_FO1_ODSUS,
 } from '../lib/authStore.ts';
+import { useAuth } from '../lib/authContext.tsx';
 import {
   X,
   Lock,
@@ -49,6 +50,7 @@ export const LoginModal: React.FC<LoginModalProps> = ({
   theme = 'light',
 }) => {
   const isDark = theme === 'dark';
+  const { signInWithGoogle } = useAuth();
   const [tab, setTab] = useState<'login' | 'register'>('login');
 
   // Login form state
@@ -158,6 +160,41 @@ export const LoginModal: React.FC<LoginModalProps> = ({
       setLoginLoading(false);
       onClose();
     }, 280);
+  };
+
+  const handleGoogleSignIn = async () => {
+    setLoginError('');
+    setPendingNotice(null);
+    setDisapprovedNotice(null);
+    setLoginLoading(true);
+    try {
+      const fbUser = await signInWithGoogle();
+      const email = (fbUser.email || '').trim().toLowerCase();
+      const matched = currentUsersList.find((u) => u.email.toLowerCase() === email);
+      const userToSet: AppUser = matched
+        ? { ...matched, status: matched.status === 'suspended' ? 'suspended' : 'active' }
+        : {
+            id: fbUser.uid,
+            email: email || 'user@dswd.gov.ph',
+            name: fbUser.displayName || email || 'DSWD User',
+            role: email === 'admin@dswd.gov.ph' ? 'admin' : 'user',
+            status: 'active',
+            department: 'DSWD Field Office 1',
+            createdAt: new Date().toISOString(),
+          };
+      if (userToSet.status === 'suspended') {
+        setLoginError('This account is suspended. Please contact the AD-RAMS Records Section administrator.');
+        return;
+      }
+      setCurrentUser(userToSet);
+      onLoginSuccess(userToSet);
+      onClose();
+    } catch (err) {
+      console.error('Google sign-in error:', err);
+      setLoginError('Google Sign-In was cancelled or failed. Please try again.');
+    } finally {
+      setLoginLoading(false);
+    }
   };
 
   // ------------------------------------------
@@ -464,6 +501,28 @@ export const LoginModal: React.FC<LoginModalProps> = ({
                 >
                   <Lock className="w-4 h-4" />
                   <span>{loginLoading ? 'Authenticating...' : 'Sign In to RAMS:THE  VAULT'}</span>
+                </button>
+
+                <div className="relative flex items-center py-1">
+                  <div className="flex-grow border-t border-slate-200 dark:border-slate-700" />
+                  <span className="px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Or
+                  </span>
+                  <div className="flex-grow border-t border-slate-200 dark:border-slate-700" />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleGoogleSignIn}
+                  disabled={loginLoading}
+                  className={`w-full py-2.5 px-4 border font-bold text-xs sm:text-sm rounded-lg transition-colors cursor-pointer flex items-center justify-center gap-2 ${
+                    isDark
+                      ? 'bg-slate-800 border-slate-700 text-white hover:bg-slate-750'
+                      : 'bg-white border-slate-300 text-slate-800 hover:bg-slate-50 shadow-2xs'
+                  }`}
+                >
+                  <LogIn className="w-4 h-4 text-sky-600" />
+                  <span>Sign in with Google</span>
                 </button>
               </form>
             ) : (
