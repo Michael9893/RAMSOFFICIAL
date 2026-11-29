@@ -3,8 +3,8 @@ import {
   AppUser,
   SopFile,
   ClientSatisfactionFeedback,
-  createSatisfactionFeedback,
   deleteSatisfactionFeedback,
+  deleteSopFile,
   getGoogleDriveEmbedUrl,
 } from '../lib/authStore.ts';
 import {
@@ -12,23 +12,11 @@ import {
   Star,
   Upload,
   Eye,
-  Download,
   ExternalLink,
-  CheckCircle2,
-  Send,
   FileText,
   BarChart3,
-  Calendar,
-  Building2,
-  User,
-  Mail,
-  Shield,
   Trash2,
-  Sparkles,
   Lock,
-  Plus,
-  X,
-  MessageSquare,
   LifeBuoy,
   Globe,
 } from 'lucide-react';
@@ -52,122 +40,35 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
   feedbacks,
   onPreviewDriveLink,
   onRefreshData,
-  onOpenLogin,
   onNavigateToTab,
   theme = 'light',
 }) => {
   const isDark = theme === 'dark';
   const isAdmin = currentUser?.role === 'admin';
 
-  // Active view tab: 'preview' (Official Form preview) | 'submit' (Online Survey) | 'responses' (Summary/Admin view)
-  const [activeSubTab, setActiveSubTab] = useState<'preview' | 'submit' | 'responses'>('preview');
+  // Active view tab: 'preview' (Official Form preview) | 'responses' (Summary/Admin view)
+  const [activeSubTab, setActiveSubTab] = useState<'preview' | 'responses'>('preview');
 
   // Form files for client-satisfaction
   const csfFiles = files.filter((f) => f.sopId === 'client-satisfaction');
   const primaryDoc = csfFiles[0] || null;
 
-  // Admin upload modal state
+  // Admin upload & delete modal state
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [feedbackToDelete, setFeedbackToDelete] = useState<string | null>(null);
-
-  // Online feedback form state
-  const [clientName, setClientName] = useState(currentUser?.name || '');
-  const [clientEmail, setClientEmail] = useState(currentUser?.email || '');
-  const [clientOffice, setClientOffice] = useState(currentUser?.department || '');
-  const [clientType, setClientType] = useState<'Citizen' | 'Government Employee' | 'Business / Organization' | 'Other'>('Government Employee');
-  const [serviceAvailed, setServiceAvailed] = useState('Request for Messengerial Services');
-  const [dateAvailed, setDateAvailed] = useState(() => new Date().toISOString().split('T')[0]);
-  
-  // Rating states (1 to 5)
-  const [ratings, setRatings] = useState({
-    responsiveness: 5,
-    reliability: 5,
-    integrity: 5,
-    facilities: 5,
-    overall: 5,
-  });
-  const [comments, setComments] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submittedSuccess, setSubmittedSuccess] = useState(false);
-
-  // Star Rating Component
-  const renderStarRating = (
-    label: string,
-    key: keyof typeof ratings,
-    description: string
-  ) => {
-    return (
-      <div className={`p-4 rounded-xl border transition-all ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-slate-50 border-slate-200'
-      }`}>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-          <div>
-            <span className="font-bold text-sm block">{label}</span>
-            <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              {description}
-            </span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            {[1, 2, 3, 4, 5].map((star) => (
-              <button
-                type="button"
-                key={star}
-                onClick={() => setRatings((prev) => ({ ...prev, [key]: star }))}
-                className="p-1 hover:scale-110 transition-transform cursor-pointer"
-                title={`${star} Star${star > 1 ? 's' : ''}`}
-              >
-                <Star
-                  className={`w-6 h-6 ${
-                    star <= ratings[key]
-                      ? 'fill-amber-400 text-amber-400'
-                      : isDark
-                      ? 'text-slate-700'
-                      : 'text-slate-300'
-                  }`}
-                />
-              </button>
-            ))}
-            <span className="ml-2 font-black text-sm text-amber-500 min-w-[28px]">
-              {ratings[key]}/5
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  };
-
-  const handleSubmitFeedback = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      await createSatisfactionFeedback({
-        clientName: clientName.trim() || 'Anonymous Client',
-        clientEmail: clientEmail.trim() || 'client@dswd.gov.ph',
-        clientOffice: clientOffice.trim() || 'Internal / External Client',
-        clientType,
-        serviceAvailed,
-        dateAvailed,
-        ratings,
-        comments: comments.trim(),
-      });
-      setSubmittedSuccess(true);
-      setComments('');
-      onRefreshData();
-      setTimeout(() => {
-        setSubmittedSuccess(false);
-        setActiveSubTab('responses');
-      }, 2000);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
+  const [docToDelete, setDocToDelete] = useState<SopFile | null>(null);
 
   const handleDeleteFeedback = async () => {
     if (!feedbackToDelete) return;
     await deleteSatisfactionFeedback(feedbackToDelete);
     setFeedbackToDelete(null);
+    onRefreshData();
+  };
+
+  const handleDeleteDoc = async () => {
+    if (!docToDelete) return;
+    await deleteSopFile(docToDelete.id);
+    setDocToDelete(null);
     onRefreshData();
   };
 
@@ -295,21 +196,6 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
 
             <button
               type="button"
-              onClick={() => setActiveSubTab('submit')}
-              className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                activeSubTab === 'submit'
-                  ? 'bg-sky-600 text-white shadow-xs'
-                  : isDark
-                  ? 'bg-slate-800 text-slate-300 hover:bg-slate-750'
-                  : 'bg-white text-slate-700 hover:bg-slate-50 border border-slate-200'
-              }`}
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Submit Online Survey</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => setActiveSubTab('responses')}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                 activeSubTab === 'responses'
@@ -359,7 +245,11 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
                   {primaryDoc ? primaryDoc.fileName : 'DSWD Official Client Satisfaction Measurement (CSM) Form'}
                 </h3>
                 <span className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  {primaryDoc?.isDriveLink ? 'Interactive Google Docs / Drive Document' : 'Standard PDF Document'}
+                  {primaryDoc
+                    ? primaryDoc.isDriveLink
+                      ? 'Interactive Google Docs / Drive Document'
+                      : 'Admin Uploaded Document'
+                    : 'No form uploaded yet — awaiting Administrator upload'}
                 </span>
               </div>
             </div>
@@ -385,6 +275,17 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
                   >
                     <ExternalLink className="w-4 h-4" />
                   </a>
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => setDocToDelete(primaryDoc)}
+                      className="p-2 rounded-xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors cursor-pointer"
+                      title="Delete uploaded CSF form"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -435,160 +336,6 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
               )}
             </div>
           </div>
-        </div>
-      ) : activeSubTab === 'submit' ? (
-        /* SUBMIT SUB-TAB: Interactive Online Feedback Form */
-        <div className={`p-6 sm:p-8 rounded-2xl border shadow-sm ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
-        }`}>
-          {submittedSuccess ? (
-            <div className="py-12 text-center space-y-3">
-              <CheckCircle2 className="w-16 h-16 text-emerald-500 mx-auto animate-bounce" />
-              <h3 className="text-xl font-bold">Maraming Salamat! Feedback Submitted</h3>
-              <p className={`text-xs sm:text-sm max-w-md mx-auto ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Your feedback has been successfully recorded in the DSWD AD-RAMS Client Satisfaction Database.
-              </p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmitFeedback} className="space-y-6">
-              <div className="border-b pb-4 border-slate-200 dark:border-slate-800">
-                <h2 className="text-lg font-bold">Client Information & Service Details</h2>
-                <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Please fill out the information below. Anonymous submissions are accepted.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Client Name (Optional)</label>
-                  <input
-                    type="text"
-                    value={clientName}
-                    onChange={(e) => setClientName(e.target.value)}
-                    placeholder="Enter your full name"
-                    className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                    }`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Email Address</label>
-                  <input
-                    type="email"
-                    value={clientEmail}
-                    onChange={(e) => setClientEmail(e.target.value)}
-                    placeholder="Enter official email address"
-                    className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                    }`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Office / Division / Agency</label>
-                  <input
-                    type="text"
-                    value={clientOffice}
-                    onChange={(e) => setClientOffice(e.target.value)}
-                    placeholder="Enter office, division, or agency"
-                    className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                    }`}
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Client Classification</label>
-                  <select
-                    value={clientType}
-                    onChange={(e) => setClientType(e.target.value as any)}
-                    className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                    }`}
-                  >
-                    <option value="Government Employee">Government Employee (Internal)</option>
-                    <option value="Citizen">Citizen (External Public)</option>
-                    <option value="Business / Organization">Business / Partner Agency</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Service Availed</label>
-                  <select
-                    value={serviceAvailed}
-                    onChange={(e) => setServiceAvailed(e.target.value)}
-                    className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                    }`}
-                  >
-                    <option value="Request for Messengerial Services">Request for Messengerial Services</option>
-                    <option value="Request for Diposal of Valueless Records">Request for Diposal of Valueless Records</option>
-                    <option value="Request for Archival of Vital/Permanent Records">Request for Archival of Vital/Permanent Records</option>
-                    <option value="Request for Technical Assistance on Records Management">Request for Technical Assistance on Records Management</option>
-                    <option value="Request for Copies and Certification of Documents">Request for Copies and Certification of Documents</option>
-                    <option value="Certification and Dissemination of Administrative Issuances">Certification and Dissemination of Administrative Issuances</option>
-                    <option value="Provision of Freedom of Information Request">Provision of Freedom of Information Request</option>
-                    <option value="Processing of Incoming Documents">Processing of Incoming Documents</option>
-                    <option value="General Inquiries">General Records Inquiry</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold mb-1">Date Service Availed</label>
-                  <input
-                    type="date"
-                    value={dateAvailed}
-                    onChange={(e) => setDateAvailed(e.target.value)}
-                    className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                    }`}
-                  />
-                </div>
-              </div>
-
-              {/* ARTA Rating Criteria */}
-              <div className="space-y-3 pt-2">
-                <h3 className="text-sm font-bold flex items-center gap-2">
-                  <Star className="w-4 h-4 text-amber-500 fill-amber-500" />
-                  <span>Service Quality Ratings (1 to 5 Stars)</span>
-                </h3>
-
-                {renderStarRating('1. Responsiveness', 'responsiveness', 'Staff promptly and courteously attended to my request without undue delay.')}
-                {renderStarRating('2. Reliability & Quality', 'reliability', 'The service or requested document was handled accurately and completely.')}
-                {renderStarRating('3. Integrity & Professionalism', 'integrity', 'The AD-RAMS personnel treated me with respect, fairness, and honesty.')}
-                {renderStarRating('4. Access & Facilities', 'facilities', 'The online portal / physical office processes were accessible and user-friendly.')}
-                {renderStarRating('5. Overall Satisfaction', 'overall', 'Overall level of satisfaction with the service provided.')}
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold mb-1">
-                  Comments, Commendations, or Suggestions for Improvement
-                </label>
-                <textarea
-                  rows={3}
-                  value={comments}
-                  onChange={(e) => setComments(e.target.value)}
-                  placeholder="Share your experience or suggestions for the Records Section..."
-                  className={`w-full px-3 py-2 rounded-xl text-xs border focus:outline-none focus:ring-2 focus:ring-sky-500 ${
-                    isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                  }`}
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-2">
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-md transition-all cursor-pointer flex items-center gap-2 disabled:opacity-50"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>{isSubmitting ? 'Submitting...' : 'Submit Satisfaction Survey'}</span>
-                </button>
-              </div>
-            </form>
-          )}
         </div>
       ) : (
         /* RESPONSES & ANALYTICS SUB-TAB */
@@ -641,6 +388,16 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
           itemTitle="Selected Client Feedback"
           onConfirm={handleDeleteFeedback}
           onClose={() => setFeedbackToDelete(null)}
+        />
+      )}
+
+      {/* Confirm Delete Uploaded Form Modal */}
+      {docToDelete && (
+        <ConfirmDeleteModal
+          isOpen={true}
+          itemTitle={docToDelete.fileName}
+          onConfirm={handleDeleteDoc}
+          onClose={() => setDocToDelete(null)}
         />
       )}
     </div>

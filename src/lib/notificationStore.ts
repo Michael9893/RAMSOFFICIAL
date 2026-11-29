@@ -31,20 +31,7 @@ export interface AppNotification {
 
 const STORAGE_KEY_NOTIFICATIONS = 'rams_notifications_v1';
 
-export const INITIAL_NOTIFICATIONS: AppNotification[] = [
-  {
-    id: 'notif-3',
-    type: 'upload',
-    title: 'Updated Records Disposition Schedule (RDS) Published',
-    message: 'The master Records Disposition Schedule guidelines and circulars are accessible under the Resources tab for records inventory compliance.',
-    createdAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(), // 2 days ago
-    createdBy: 'admin@dswd.gov.ph',
-    priority: 'normal',
-    targetSection: 'resources',
-    targetTitle: 'Records Disposition Schedule',
-    readBy: [],
-  },
-];
+export const INITIAL_NOTIFICATIONS: AppNotification[] = [];
 
 export function getStoredNotifications(): AppNotification[] {
   try {
@@ -52,16 +39,16 @@ export function getStoredNotifications(): AppNotification[] {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed) && parsed.length > 0) {
-        const filtered = parsed.filter(
+        return parsed.filter(
           (item: AppNotification) =>
             item.id !== 'notif-1' &&
             item.id !== 'notif-2' &&
+            item.id !== 'notif-3' &&
             !item.title.toLowerCase().includes('messengerial services cutoff time') &&
             !item.title.toLowerCase().includes('digitized administrative issuances portal live') &&
             !item.title.toLowerCase().includes('databank of issuances') &&
             !item.message.toLowerCase().includes('databank of issuances')
         );
-        if (filtered.length > 0) return filtered;
       }
     }
   } catch (e) {
@@ -118,31 +105,24 @@ export function subscribeToNotifications(callback: (notifications: AppNotificati
   // Emit local cache immediately
   callback(getStoredNotifications());
 
-  let initialized = false;
-
   const unsubscribe = onSnapshot(
     collection(db, 'notifications'),
-    async (snapshot) => {
-      if (snapshot.empty && !initialized) {
-        initialized = true;
-        // Cloud is empty: seed initial notifications
-        try {
-          for (const item of INITIAL_NOTIFICATIONS) {
-            const clean = sanitizeNotification(item);
-            await setDoc(doc(db, 'notifications', clean.id), cleanFirestorePayload(clean));
-          }
-        } catch (e) {
-          console.warn('Seeding initial notifications to Firestore failed:', e);
+    (snapshot) => {
+      if (snapshot.empty) {
+        if (!snapshot.metadata.fromCache) {
+          saveStoredNotifications([]);
+          notifySubscribers([]);
+        } else {
+          notifySubscribers(getStoredNotifications());
         }
-        notifySubscribers(INITIAL_NOTIFICATIONS);
       } else {
-        initialized = true;
         const list: AppNotification[] = [];
         snapshot.forEach((d) => {
           const item = sanitizeNotification(d.data() as Partial<AppNotification>);
           if (
             item.id === 'notif-1' ||
             item.id === 'notif-2' ||
+            item.id === 'notif-3' ||
             item.title.toLowerCase().includes('messengerial services cutoff time') ||
             item.title.toLowerCase().includes('digitized administrative issuances portal live') ||
             item.title.toLowerCase().includes('databank of issuances') ||

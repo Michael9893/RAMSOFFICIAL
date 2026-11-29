@@ -1,37 +1,59 @@
-import React, { useState } from 'react';
-import {
-  AppUser,
-} from '../lib/authStore.ts';
+import React, { useState, useEffect } from 'react';
+import { AppUser } from '../lib/authStore.ts';
 import {
   TeamMember,
   getStoredTeamMembers,
-  updateTeamMemberPhoto,
+  subscribeToTeamMembers,
   updateTeamMemberDetails,
 } from '../lib/teamStore.ts';
 import {
   Users,
   Mail,
-  Building,
   Upload,
   Camera,
-  Edit2,
   Trash2,
   Check,
   X,
   Lock,
-  Layers,
-  Sparkles,
-  ExternalLink,
   Shield,
-  Briefcase,
   AlertCircle,
   Network,
+  User,
 } from 'lucide-react';
 
 interface MyTeamViewProps {
   currentUser: AppUser | null;
   onOpenLogin: () => void;
   theme?: 'light' | 'dark';
+}
+
+function compressImageToDataUrl(file: File, maxDimension = 480): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const src = event.target?.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDimension / Math.max(img.width, img.height));
+        const width = Math.round(img.width * scale);
+        const height = Math.round(img.height * scale);
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(src);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', 0.88));
+      };
+      img.onerror = () => resolve(src);
+      img.src = src;
+    };
+    reader.onerror = () => reject(new Error('Failed to read image file.'));
+    reader.readAsDataURL(file);
+  });
 }
 
 export const MyTeamView: React.FC<MyTeamViewProps> = ({
@@ -43,7 +65,7 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
   const isAdmin = currentUser?.role === 'admin';
 
   const [members, setMembers] = useState<TeamMember[]>(getStoredTeamMembers);
-  const [viewMode, setViewMode] = useState<'cards' | 'orgchart'>('cards');
+  const [viewMode, setViewMode] = useState<'orgchart' | 'cards'>('orgchart');
 
   // Admin Photo Upload Modal State
   const [editingMember, setEditingMember] = useState<TeamMember | null>(null);
@@ -57,12 +79,20 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
   const [editDesignation, setEditDesignation] = useState('');
   const [editRole, setEditRole] = useState('');
   const [editEmail, setEditEmail] = useState('');
-  const [editBgTheme, setEditBgTheme] = useState<'red' | 'yellow' | 'blue' | 'slate'>('red');
+  const [editBgTheme, setEditBgTheme] = useState<'red' | 'yellow' | 'blue' | 'slate'>('blue');
+
+  useEffect(() => {
+    const unsub = subscribeToTeamMembers((fresh) => {
+      setMembers(fresh);
+    });
+    return () => unsub();
+  }, []);
 
   const openAdminModal = (member: TeamMember) => {
+    if (!isAdmin) return;
     setEditingMember(member);
     setPreviewPhoto(member.photoUrl || '');
-    setInputUrl(member.photoUrl || '');
+    setInputUrl(member.photoUrl && !member.photoUrl.startsWith('data:') ? member.photoUrl : '');
     setEditName(member.name);
     setEditDesignation(member.designation);
     setEditRole(member.roleDescription || '');
@@ -72,21 +102,25 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
     setSaveSuccess('');
   };
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       const file = e.target.files[0];
-      if (file.size > 5 * 1024 * 1024) {
-        setUploadError('Image size should be less than 5MB.');
+      if (!file.type.startsWith('image/')) {
+        setUploadError('Please select a valid image file (PNG, JPG, WEBP).');
+        return;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        setUploadError('Image size should be less than 10MB.');
         return;
       }
       setUploadError('');
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        const result = event.target?.result as string;
-        setPreviewPhoto(result);
+      try {
+        const compressed = await compressImageToDataUrl(file);
+        setPreviewPhoto(compressed);
         setInputUrl('');
-      };
-      reader.readAsDataURL(file);
+      } catch {
+        setUploadError('Could not process selected image. Please try another file.');
+      }
     }
   };
 
@@ -97,93 +131,179 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
   };
 
   const handleSaveMember = () => {
-    if (!editingMember) return;
-    const updated = updateTeamMemberDetails(editingMember.id, {
-      name: editName.trim(),
-      designation: editDesignation.trim(),
-      roleDescription: editRole.trim(),
-      email: editEmail.trim(),
-      bgTheme: editBgTheme,
-      photoUrl: previewPhoto || undefined,
-    });
-    setMembers(updated);
-    setSaveSuccess('Team member updated successfully!');
-    setTimeout(() => {
-      setEditingMember(null);
-      setSaveSuccess('');
-    }, 1200);
+    if (!editingMember || !isAdmin) return;
+    try {
+      const updated = updateTeamMemberDetails(editingMember.id, {
+        name: editName.trim() || editingMember.name,
+        designation: editDesignation.trim() || editingMember.designation,
+        roleDescription: editRole.trim(),
+        email: editEmail.trim() || editingMember.email,
+        bgTheme: editBgTheme,
+        photoUrl: previewPhoto || undefined,
+      });
+      setMembers(updated);
+      setSaveSuccess('Team member updated successfully!');
+      setTimeout(() => {
+        setEditingMember(null);
+        setSaveSuccess('');
+      }, 900);
+    } catch (err) {
+      setUploadError((err as Error).message);
+    }
   };
 
   const handleRemovePhoto = () => {
-    if (!editingMember) return;
+    if (!editingMember || !isAdmin) return;
     setPreviewPhoto('');
     setInputUrl('');
   };
 
-  // Group members by sectionGroup
+  const findMember = (id: string) => members.find((m) => m.id === id);
+  const gopalan = findMember('team-gopalan');
+  const ubilas = findMember('team-ubilas');
+  const sonson = findMember('team-sonson');
+  const beninsig = findMember('team-beninsig');
+  const recordsUnitMembers = members.filter((m) => m.sectionGroup === 'RECORDS UNIT');
+  const digitizationUnitMembers = members.filter(
+    (m) => m.sectionGroup === 'DIGITIZATION AND INFORMATION SYSTEM UNIT'
+  );
+
+  // Group members by sectionGroup for Directory view
   const sectionGroups = [
     'OFFICE OF THE REGIONAL DIRECTOR & EXECUTIVE LEADERSHIP',
     'ADMINISTRATIVE DIVISION',
     'RECORDS AND ARCHIVES MANAGEMENT SECTION (RAMS)',
     'RECORDS UNIT',
-    'ARCHIVAL UNIT',
-    'INFORMATION AND DIGITIZATION UNIT',
+    'DIGITIZATION AND INFORMATION SYSTEM UNIT',
   ];
+
+  const renderOrgChartCard = (member: TeamMember, highlight = false) => {
+    return (
+      <div
+        key={member.id}
+        className={`w-full max-w-[340px] rounded-xl border-2 p-3 shadow-sm transition-all flex items-center gap-3.5 relative ${
+          highlight
+            ? isDark
+              ? 'border-sky-500 bg-slate-900'
+              : 'border-[#1d5a96] bg-white shadow-md'
+            : isDark
+            ? 'border-slate-700 bg-slate-900'
+            : 'border-[#25639e] bg-white'
+        }`}
+      >
+        {/* Photo Slot (Blank placeholder until Admin uploads photo) */}
+        <div
+          className={`w-16 h-20 rounded-lg border overflow-hidden shrink-0 flex flex-col items-center justify-center relative ${
+            isDark
+              ? 'bg-slate-800 border-slate-700 text-slate-500'
+              : 'bg-slate-50 border-slate-300 text-slate-400'
+          }`}
+        >
+          {member.photoUrl ? (
+            <img
+              src={member.photoUrl}
+              alt={member.name}
+              className="w-full h-full object-cover object-top"
+            />
+          ) : (
+            <div className="flex flex-col items-center justify-center text-center p-1 select-none">
+              <User className="w-6 h-6 opacity-50" />
+              <span className="text-[8px] font-bold uppercase tracking-tight mt-0.5 leading-none">
+                No Photo
+              </span>
+            </div>
+          )}
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => openAdminModal(member)}
+              className="absolute inset-x-0 bottom-0 py-0.5 bg-blue-600/90 hover:bg-blue-700 text-white text-[9px] font-bold flex items-center justify-center gap-1 cursor-pointer transition-colors"
+              title={`Upload photo for ${member.name}`}
+            >
+              <Camera className="w-2.5 h-2.5" />
+              <span>{member.photoUrl ? 'Edit' : 'Upload'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Name & Position */}
+        <div className="flex-1 min-w-0 text-left space-y-0.5">
+          <h4
+            className={`font-extrabold text-xs sm:text-sm leading-tight uppercase ${
+              isDark ? 'text-white' : 'text-slate-900'
+            }`}
+          >
+            {member.name}
+          </h4>
+          <p
+            className={`text-xs font-semibold ${
+              isDark ? 'text-sky-300' : 'text-slate-700'
+            }`}
+          >
+            {member.designation}
+          </p>
+
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => openAdminModal(member)}
+              className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded bg-sky-50 dark:bg-sky-950/50 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-[10px] font-bold hover:bg-sky-100 dark:hover:bg-sky-900/60 transition-colors cursor-pointer"
+            >
+              <Upload className="w-2.5 h-2.5" />
+              <span>{member.photoUrl ? 'Update Photo' : 'Upload Photo'}</span>
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-8">
       {/* 1. Header Banner */}
-      <div className={`p-6 sm:p-8 rounded-2xl border shadow-sm transition-colors ${
-        isDark ? 'bg-slate-900 border-slate-800' : 'bg-gradient-to-r from-blue-50 via-sky-50/60 to-indigo-50 border-sky-100'
-      }`}>
+      <div
+        className={`p-6 sm:p-8 rounded-2xl border shadow-sm transition-colors ${
+          isDark
+            ? 'bg-slate-900 border-slate-800'
+            : 'bg-gradient-to-r from-blue-50 via-sky-50/60 to-indigo-50 border-sky-100'
+        }`}
+      >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-blue-600 text-white shadow-2xs">
-                Organizational Directory
+                Organizational Chart
               </span>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/10 text-sky-600 border border-sky-500/20">
                 AD-RAMS Leadership & Personnel
               </span>
               <span className={`text-xs font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                Field Office 1 - San Fernando City, La Union
+                DSWD Field Office 1 - San Fernando City, La Union
               </span>
             </div>
 
-            <h1 className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
-              isDark ? 'text-white' : 'text-slate-900'
-            }`}>
-              My Team & Organizational Structure
+            <h1
+              className={`text-2xl sm:text-3xl font-extrabold tracking-tight ${
+                isDark ? 'text-white' : 'text-slate-900'
+              }`}
+            >
+              Our Team
             </h1>
 
-            <p className={`text-xs sm:text-sm max-w-3xl leading-relaxed ${
-              isDark ? 'text-slate-300' : 'text-slate-600'
-            }`}>
-              Official roster of the Records and Archives Management Section (AD-RAMS), under the supervision of the
-              Administrative Division and Regional Directorate of DSWD Field Office 1.
+            <p className={`text-xs sm:text-sm max-w-3xl leading-relaxed ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
+              Official personnel and organizational structure of the Records and Archives Management Section
+              (AD-RAMS). Administrators can upload and manage official portrait photos for each team member.
             </p>
           </div>
 
-          {/* Controls: Directory View vs Org Chart View + Admin Indicator */}
+          {/* Controls: Org Chart View vs Directory List + Admin Indicator */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
-            <div className={`p-1 rounded-xl border flex items-center gap-1 ${
-              isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
-            }`}>
-              <button
-                type="button"
-                onClick={() => setViewMode('cards')}
-                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
-                  viewMode === 'cards'
-                    ? 'bg-blue-600 text-white shadow-xs'
-                    : isDark
-                    ? 'text-slate-400 hover:text-white'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Personnel Directory</span>
-              </button>
-
+            <div
+              className={`p-1 rounded-xl border flex items-center gap-1 ${
+                isDark ? 'bg-slate-950 border-slate-800' : 'bg-white border-slate-200'
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => setViewMode('orgchart')}
@@ -196,14 +316,29 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
                 }`}
               >
                 <Network className="w-3.5 h-3.5" />
-                <span>Hierarchy Tree Chart</span>
+                <span>Organizational Chart</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                  viewMode === 'cards'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : isDark
+                    ? 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5" />
+                <span>Name & Position List</span>
               </button>
             </div>
 
             {isAdmin ? (
               <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 text-xs font-bold">
                 <Shield className="w-3.5 h-3.5" />
-                <span>Admin Mode: Upload & Edit Photos Active</span>
+                <span>Admin Mode: Upload Photos Active</span>
               </span>
             ) : (
               <button
@@ -219,8 +354,71 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
         </div>
       </div>
 
-      {/* 2. VIEWS: Cards (matching Photo 1 style) or Org Chart (matching Photo 2) */}
-      {viewMode === 'cards' ? (
+      {/* 2. VIEWS: Organizational Chart or Name & Position Directory */}
+      {viewMode === 'orgchart' ? (
+        <div
+          className={`p-5 sm:p-8 lg:p-10 rounded-2xl border shadow-sm space-y-6 ${
+            isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+          }`}
+        >
+          <div className="flex flex-col items-center">
+            {/* Level 1: Regional Director */}
+            {gopalan && renderOrgChartCard(gopalan, true)}
+            <div className="w-0.5 h-5 bg-slate-400 dark:bg-slate-600" />
+
+            {/* Level 2: Director III / ARDA */}
+            {ubilas && renderOrgChartCard(ubilas)}
+            <div className="w-0.5 h-5 bg-slate-400 dark:bg-slate-600" />
+
+            {/* Level 3: SAO / AD */}
+            {sonson && renderOrgChartCard(sonson)}
+            <div className="w-0.5 h-5 bg-slate-400 dark:bg-slate-600" />
+
+            {/* Level 4: AO V / Head, RAMS */}
+            {beninsig && renderOrgChartCard(beninsig, true)}
+
+            {/* Vertical connector to horizontal branch */}
+            <div className="w-0.5 h-6 bg-slate-400 dark:bg-slate-600" />
+            <div className="hidden lg:block w-1/2 max-w-md h-0.5 bg-slate-400 dark:bg-slate-600" />
+
+            {/* Level 5: Two Units (Records Unit, Digitization and Information System Unit) */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full max-w-4xl pt-4 lg:pt-0">
+              {/* Branch 1: RECORDS UNIT */}
+              <div className="flex flex-col items-center">
+                <div className="hidden lg:block w-0.5 h-5 bg-slate-400 dark:bg-slate-600" />
+                <div className="w-full max-w-[340px] bg-[#004f8c] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider py-2.5 px-4 text-center rounded-md shadow-xs">
+                  RECORDS UNIT
+                </div>
+                <div className="w-full flex flex-col items-center space-y-3 pt-3">
+                  {recordsUnitMembers.map((member) => (
+                    <React.Fragment key={member.id}>
+                      <div className="w-0.5 h-3 bg-slate-400 dark:bg-slate-600 -mt-3" />
+                      {renderOrgChartCard(member)}
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+
+              {/* Branch 2: DIGITIZATION AND INFORMATION SYSTEM UNIT */}
+              <div className="flex flex-col items-center">
+                <div className="hidden lg:block w-0.5 h-5 bg-slate-400 dark:bg-slate-600" />
+                <div className="w-full max-w-[340px] bg-[#004f8c] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider py-2 px-4 text-center rounded-md shadow-xs leading-snug">
+                  DIGITIZATION AND INFORMATION SYSTEM UNIT
+                </div>
+                <div className="w-full flex flex-col items-center space-y-3 pt-3">
+                  {digitizationUnitMembers.map((member) => (
+                    <React.Fragment key={member.id}>
+                      <div className="w-0.5 h-3 bg-slate-400 dark:bg-slate-600 -mt-3" />
+                      {renderOrgChartCard(member)}
+                    </React.Fragment>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* PERSONNEL DIRECTORY LIST VIEW */
         <div className="space-y-10">
           {sectionGroups.map((groupTitle) => {
             const groupMembers = members.filter((m) => m.sectionGroup === groupTitle);
@@ -228,101 +426,88 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
 
             return (
               <section key={groupTitle} className="space-y-5">
-                {/* Navy Blue Header Bar (exact styling from first photo) */}
                 <div className="w-full bg-[#173273] text-white py-3.5 px-4 sm:px-6 shadow-md rounded-lg flex items-center justify-center text-center">
                   <h2 className="text-xs sm:text-sm md:text-base font-extrabold tracking-wider uppercase">
                     {groupTitle}
                   </h2>
                 </div>
 
-                {/* Cards Grid */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-5xl mx-auto">
-                  {groupMembers.map((member) => {
-                    const isRed = member.bgTheme === 'red';
-                    const isYellow = member.bgTheme === 'yellow';
-                    const isSlate = member.bgTheme === 'slate';
-
-                    const bgBannerClass = isRed
-                      ? 'bg-[#991b1b]'
-                      : isYellow
-                      ? 'bg-[#d97706]'
-                      : isSlate
-                      ? 'bg-slate-600'
-                      : 'bg-[#1e3a8a]';
-
-                    return (
-                      <div
-                        key={member.id}
-                        className={`rounded-2xl border p-5 shadow-xs transition-all relative flex flex-col sm:flex-row items-center sm:items-start gap-5 ${
-                          isDark
-                            ? 'bg-slate-900 border-slate-800 text-white'
-                            : 'bg-white border-slate-200 text-slate-900'
-                        } ${member.isVacant ? 'opacity-80 border-dashed' : ''}`}
-                      >
-                        {/* Portrait Photo Container */}
-                        <div className="relative shrink-0">
-                          <div
-                            className={`w-32 h-40 sm:w-36 sm:h-44 rounded-xl overflow-hidden shadow-sm flex flex-col items-center justify-center relative border border-slate-300/40 ${bgBannerClass}`}
-                          >
-                            {member.photoUrl ? (
-                              <img
-                                src={member.photoUrl}
-                                alt={member.name}
-                                className="w-full h-full object-cover object-top"
-                              />
-                            ) : (
-                              <div className="flex flex-col items-center justify-center p-3 text-center text-white space-y-1.5 select-none">
-                                <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center font-black text-xl shadow-inner">
-                                  {member.isVacant ? '?' : member.name.charAt(0)}
-                                </div>
-                                <span className="text-[10px] font-bold uppercase tracking-tight text-white/90">
-                                  {member.isVacant ? 'Position Vacant' : 'Photo Pending'}
-                                </span>
+                  {groupMembers.map((member) => (
+                    <div
+                      key={member.id}
+                      className={`rounded-2xl border p-5 shadow-xs transition-all relative flex flex-col sm:flex-row items-center sm:items-start gap-5 ${
+                        isDark
+                          ? 'bg-slate-900 border-slate-800 text-white'
+                          : 'bg-white border-slate-200 text-slate-900'
+                      } ${member.isVacant ? 'opacity-85 border-dashed' : ''}`}
+                    >
+                      {/* Portrait Photo Container (Empty slot until Admin uploads photo) */}
+                      <div className="relative shrink-0">
+                        <div
+                          className={`w-32 h-40 sm:w-36 sm:h-44 rounded-xl overflow-hidden shadow-sm flex flex-col items-center justify-center relative border ${
+                            isDark
+                              ? 'bg-slate-800 border-slate-700 text-slate-400'
+                              : 'bg-slate-100 border-slate-300 text-slate-500'
+                          }`}
+                        >
+                          {member.photoUrl ? (
+                            <img
+                              src={member.photoUrl}
+                              alt={member.name}
+                              className="w-full h-full object-cover object-top"
+                            />
+                          ) : (
+                            <div className="flex flex-col items-center justify-center p-3 text-center space-y-1.5 select-none">
+                              <div className="w-14 h-14 rounded-full bg-slate-200 dark:bg-slate-700 flex items-center justify-center">
+                                <User className="w-7 h-7 opacity-60" />
                               </div>
-                            )}
+                              <span className="text-[10px] font-bold uppercase tracking-tight">
+                                {member.isVacant ? 'Position Vacant' : 'No Photo Uploaded'}
+                              </span>
+                            </div>
+                          )}
 
-                            {/* Admin Quick Upload Button over the photo */}
-                            {isAdmin && (
-                              <button
-                                type="button"
-                                onClick={() => openAdminModal(member)}
-                                className="absolute bottom-2 right-2 p-2 rounded-lg bg-black/70 hover:bg-blue-600 text-white shadow-md transition-all cursor-pointer"
-                                title="Admin: Upload or change photo"
-                              >
-                                <Camera className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-
-                          {/* Vacant Badge */}
-                          {member.isVacant && (
-                            <span className="absolute -top-2 -left-2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 shadow-xs">
-                              Vacant
-                            </span>
+                          {isAdmin && !member.isVacant && (
+                            <button
+                              type="button"
+                              onClick={() => openAdminModal(member)}
+                              className="absolute bottom-2 right-2 p-2 rounded-lg bg-black/75 hover:bg-blue-600 text-white shadow-md transition-all cursor-pointer"
+                              title="Admin: Upload or change photo"
+                            >
+                              <Camera className="w-3.5 h-3.5" />
+                            </button>
                           )}
                         </div>
 
-                        {/* Text Information Details (matching first photo formatting) */}
-                        <div className="flex-1 space-y-2 min-w-0 text-center sm:text-left">
-                          <div>
-                            <h3 className={`font-black text-sm sm:text-base leading-snug tracking-tight uppercase ${
-                              isDark ? 'text-sky-300' : 'text-[#0f2766]'
-                            }`}>
-                              {member.name}
-                            </h3>
-                            <p className="text-xs font-semibold text-slate-600 dark:text-slate-300 mt-0.5">
-                              {member.designation}
-                            </p>
-                            {member.roleDescription && (
-                              <p className={`text-[11px] font-medium ${
-                                isDark ? 'text-slate-400' : 'text-slate-500'
-                              }`}>
-                                {member.roleDescription}
-                              </p>
-                            )}
-                          </div>
+                        {member.isVacant && (
+                          <span className="absolute -top-2 -left-2 px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 shadow-xs">
+                            Vacant
+                          </span>
+                        )}
+                      </div>
 
-                          {/* Email with Envelope Icon */}
+                      {/* Name, Position & Details */}
+                      <div className="flex-1 space-y-2 min-w-0 text-center sm:text-left">
+                        <div>
+                          <h3
+                            className={`font-black text-sm sm:text-base leading-snug tracking-tight uppercase ${
+                              isDark ? 'text-sky-300' : 'text-[#0f2766]'
+                            }`}
+                          >
+                            {member.name}
+                          </h3>
+                          <p className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-0.5">
+                            {member.designation}
+                          </p>
+                          {member.roleDescription && (
+                            <p className={`text-[11px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
+                              {member.roleDescription}
+                            </p>
+                          )}
+                        </div>
+
+                        {!member.isVacant && (
                           <div className="pt-1">
                             <a
                               href={`mailto:${member.email}`}
@@ -334,205 +519,63 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
                               <span className="truncate max-w-[200px] sm:max-w-xs">{member.email}</span>
                             </a>
                           </div>
+                        )}
 
-                          {/* Office / Unit tag */}
-                          <div className="pt-1">
-                            <span className={`inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold ${
+                        <div className="pt-1">
+                          <span
+                            className={`inline-block px-2.5 py-0.5 rounded-md text-[10px] font-bold ${
                               isDark
                                 ? 'bg-slate-800 text-slate-300 border border-slate-700'
                                 : 'bg-slate-100 text-slate-700 border border-slate-200'
-                            }`}>
-                              {member.office}
-                            </span>
-                          </div>
-
-                          {/* Admin Action Button */}
-                          {isAdmin && (
-                            <div className="pt-2">
-                              <button
-                                type="button"
-                                onClick={() => openAdminModal(member)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-2xs transition-colors cursor-pointer"
-                              >
-                                <Upload className="w-3 h-3" />
-                                <span>{member.photoUrl ? 'Change Photo / Edit' : 'Upload Photo (Admin)'}</span>
-                              </button>
-                            </div>
-                          )}
+                            }`}
+                          >
+                            {member.office}
+                          </span>
                         </div>
+
+                        {isAdmin && !member.isVacant && (
+                          <div className="pt-2">
+                            <button
+                              type="button"
+                              onClick={() => openAdminModal(member)}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-bold bg-sky-600 hover:bg-sky-700 text-white shadow-2xs transition-colors cursor-pointer"
+                            >
+                              <Upload className="w-3 h-3" />
+                              <span>{member.photoUrl ? 'Change Photo / Edit' : 'Upload Photo (Admin)'}</span>
+                            </button>
+                          </div>
+                        )}
                       </div>
-                    );
-                  })}
+                    </div>
+                  ))}
                 </div>
               </section>
             );
           })}
         </div>
-      ) : (
-        /* ORGANIZATIONAL CHART TREE VIEW (Interactive reproduction of second photo) */
-        <div className={`p-6 sm:p-10 rounded-2xl border shadow-sm space-y-8 ${
-          isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
-        }`}>
-          <div className="text-center space-y-1 max-w-xl mx-auto">
-            <h3 className="text-base sm:text-lg font-bold">
-              DSWD Field Office 1 AD-RAMS Hierarchical Chart
-            </h3>
-            <p className="text-xs text-slate-400">
-              Interactive visualization matching the official Regional Office Records management structure.
-            </p>
-          </div>
-
-          <div className="flex flex-col items-center space-y-6 overflow-x-auto py-4">
-            {/* Level 1: Regional Director */}
-            <div className="w-80 p-4 rounded-xl bg-[#0e2554] text-white text-center shadow-md space-y-1">
-              <span className="text-[10px] font-bold uppercase tracking-widest text-sky-200 block">
-                Regional Director
-              </span>
-              <h4 className="font-extrabold text-sm sm:text-base">MARIA ANGELA S. GOPALAN</h4>
-              <span className="text-xs text-sky-300 block">Office of the Regional Director</span>
-            </div>
-
-            {/* Connecting Vertical Line */}
-            <div className="w-0.5 h-6 bg-slate-300 dark:bg-slate-700"></div>
-
-            {/* Level 2: ARDA */}
-            <div className="w-80 p-4 rounded-xl border border-blue-400 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-center shadow-md space-y-1">
-              <h4 className="font-extrabold text-sm sm:text-base">MELECIO C. UBILAS, JR.</h4>
-              <span className="text-xs text-blue-600 dark:text-blue-400 font-bold block">
-                Assistant Regional Director for Administration
-              </span>
-            </div>
-
-            {/* Connecting Vertical Line */}
-            <div className="w-0.5 h-6 bg-slate-300 dark:bg-slate-700"></div>
-
-            {/* Level 3: Supervising Administrative Officer */}
-            <div className="w-80 p-4 rounded-xl border border-blue-400 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-center shadow-md space-y-1">
-              <h4 className="font-extrabold text-sm sm:text-base">HERMINIGILDA A. SONSON</h4>
-              <span className="text-xs text-blue-600 dark:text-blue-400 font-bold block">
-                Supervising Administrative Officer, AD
-              </span>
-            </div>
-
-            {/* Connecting Vertical Line */}
-            <div className="w-0.5 h-6 bg-slate-300 dark:bg-slate-700"></div>
-
-            {/* Level 4: Section Head RAMS */}
-            <div className="w-80 p-4 rounded-xl border-2 border-blue-600 bg-white dark:bg-slate-950 text-slate-900 dark:text-white text-center shadow-lg space-y-1">
-              <h4 className="font-black text-sm sm:text-base">CLEMCY S. BENINSIG</h4>
-              <span className="text-xs text-blue-700 dark:text-blue-300 font-extrabold block">
-                AOV / Head, RAMS
-              </span>
-            </div>
-
-            {/* Connecting Vertical Line & Horizontal Branching */}
-            <div className="w-0.5 h-6 bg-blue-600"></div>
-            <div className="hidden sm:block w-3/4 max-w-2xl h-0.5 bg-blue-600 -mt-6"></div>
-
-            {/* Level 5: 3 Sub-Units Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full max-w-4xl pt-2">
-              {/* Branch 1: Records Unit */}
-              <div className={`p-4 rounded-xl border-2 border-blue-400 text-center space-y-3 shadow-xs ${
-                isDark ? 'bg-slate-950' : 'bg-blue-50/50'
-              }`}>
-                <span className="text-[11px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 block border-b border-blue-200 dark:border-blue-900 pb-1">
-                  Records Unit
-                </span>
-                <div className="space-y-3 pt-1 text-left">
-                  <div className="p-2 rounded-lg border border-blue-200 dark:border-blue-900 bg-white dark:bg-slate-900 flex items-center gap-2.5">
-                    <img
-                      src="/assets/team/nierissa_romero.png"
-                      alt="Nierissa Joy Romero"
-                      className="w-10 h-12 object-cover rounded shadow-2xs border border-red-500 shrink-0"
-                    />
-                    <div>
-                      <p className="font-bold text-xs">NIERISSA JOY ROMERO</p>
-                      <p className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">Admin. Aide IV</p>
-                    </div>
-                  </div>
-
-                  <div className="p-2 rounded-lg border border-blue-200 dark:border-blue-900 bg-white dark:bg-slate-900 flex items-center gap-2.5">
-                    <img
-                      src="/assets/team/michael_baniqued.png"
-                      alt="Michael John A. Baniqued"
-                      className="w-10 h-12 object-cover rounded shadow-2xs border border-red-500 shrink-0"
-                    />
-                    <div>
-                      <p className="font-bold text-xs">MICHAEL JOHN A. BANIQUED</p>
-                      <p className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">Admin. Aide IV</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Branch 2: Archival Unit */}
-              <div className={`p-4 rounded-xl border-2 border-blue-400 text-center space-y-3 shadow-xs ${
-                isDark ? 'bg-slate-950' : 'bg-blue-50/50'
-              }`}>
-                <span className="text-[11px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 block border-b border-blue-200 dark:border-blue-900 pb-1">
-                  Archival Unit
-                </span>
-                <div className="p-4 rounded-lg border border-dashed border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col items-center justify-center space-y-1">
-                  <span className="text-xs font-bold text-slate-400 italic">(Vacant)</span>
-                  <span className="text-[10px] text-slate-400">Archival Unit</span>
-                </div>
-              </div>
-
-              {/* Branch 3: Information and Digitization Unit */}
-              <div className={`p-4 rounded-xl border-2 border-blue-400 text-center space-y-3 shadow-xs ${
-                isDark ? 'bg-slate-950' : 'bg-blue-50/50'
-              }`}>
-                <span className="text-[11px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400 block border-b border-blue-200 dark:border-blue-900 pb-1">
-                  Information and Digitization Unit
-                </span>
-                <div className="space-y-3 pt-1 text-left">
-                  <div className="p-2 rounded-lg border border-blue-200 dark:border-blue-900 bg-white dark:bg-slate-900 flex items-center gap-2.5">
-                    <img
-                      src="/assets/team/rochelle_binongcal.png"
-                      alt="Rochelle G. Binongcal"
-                      className="w-10 h-12 object-cover rounded shadow-2xs border border-red-500 shrink-0"
-                    />
-                    <div>
-                      <p className="font-bold text-xs">ROCHELLE G. BINONGCAL</p>
-                      <p className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">Admin. Assistant I</p>
-                    </div>
-                  </div>
-
-                  <div className="p-2 rounded-lg border border-blue-200 dark:border-blue-900 bg-white dark:bg-slate-900 flex items-center gap-2.5">
-                    <img
-                      src="/assets/team/jan_yuri_reyes.png"
-                      alt="Jan Yuri C. Reyes"
-                      className="w-10 h-12 object-cover rounded shadow-2xs border border-red-500 shrink-0"
-                    />
-                    <div>
-                      <p className="font-bold text-xs">JAN YURI C. REYES</p>
-                      <p className="text-[11px] text-blue-600 dark:text-blue-400 font-semibold">Admin. Aide IV</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       )}
 
       {/* 3. Admin Photo Upload & Details Edit Modal */}
-      {editingMember && (
+      {editingMember && isAdmin && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className={`relative w-full max-w-lg rounded-2xl shadow-2xl border flex flex-col max-h-[92vh] overflow-hidden ${
-            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
-          }`}>
+          <div
+            className={`relative w-full max-w-lg rounded-2xl shadow-2xl border flex flex-col max-h-[92vh] overflow-hidden ${
+              isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+            }`}
+          >
             {/* Modal Header */}
-            <div className={`p-4 sm:p-5 border-b flex items-center justify-between shrink-0 ${
-              isDark ? 'bg-slate-850 border-slate-700' : 'bg-slate-50 border-slate-200'
-            }`}>
+            <div
+              className={`p-4 sm:p-5 border-b flex items-center justify-between shrink-0 ${
+                isDark ? 'bg-slate-850 border-slate-700' : 'bg-slate-50 border-slate-200'
+              }`}
+            >
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold">
                   <Camera className="w-4 h-4" />
                 </div>
                 <div>
                   <h3 className="font-bold text-sm">Upload Photo & Member Details</h3>
-                  <p className="text-[11px] text-slate-400">{editingMember.sectionGroup}</p>
+                  <p className="text-[11px] text-slate-400">{editingMember.name}</p>
                 </div>
               </div>
               <button
@@ -562,13 +605,9 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
 
               {/* Photo Preview & Upload Controls */}
               <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center gap-4">
-                <div className="w-28 h-36 rounded-xl overflow-hidden shadow-sm relative border border-slate-300 dark:border-slate-700 shrink-0 bg-slate-800 flex items-center justify-center">
+                <div className="w-28 h-36 rounded-xl overflow-hidden shadow-sm relative border border-slate-300 dark:border-slate-700 shrink-0 bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
                   {previewPhoto ? (
-                    <img
-                      src={previewPhoto}
-                      alt="Preview"
-                      className="w-full h-full object-cover object-top"
-                    />
+                    <img src={previewPhoto} alt="Preview" className="w-full h-full object-cover object-top" />
                   ) : (
                     <div className="text-center p-2 text-slate-400">
                       <Camera className="w-8 h-8 mx-auto mb-1 opacity-50" />
@@ -579,9 +618,7 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
 
                 <div className="space-y-2.5 flex-1 w-full">
                   <div>
-                    <label className="block font-bold mb-1">
-                      Choose Photo File from Device
-                    </label>
+                    <label className="block font-bold mb-1">Choose Photo File from Device</label>
                     <input
                       type="file"
                       accept="image/*"
@@ -641,7 +678,7 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-bold mb-1">Designation</label>
+                    <label className="block font-bold mb-1">Position / Designation</label>
                     <input
                       type="text"
                       value={editDesignation}
@@ -665,42 +702,26 @@ export const MyTeamView: React.FC<MyTeamViewProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold mb-1">Official Email</label>
-                    <input
-                      type="email"
-                      value={editEmail}
-                      onChange={(e) => setEditEmail(e.target.value)}
-                      className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                        isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                      }`}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block font-bold mb-1">Card Accent Theme</label>
-                    <select
-                      value={editBgTheme}
-                      onChange={(e) => setEditBgTheme(e.target.value as any)}
-                      className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 ${
-                        isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
-                      }`}
-                    >
-                      <option value="red">Red (Executive / Section Head)</option>
-                      <option value="yellow">Yellow / Gold (Staff & Units)</option>
-                      <option value="blue">Blue</option>
-                      <option value="slate">Slate / Neutral</option>
-                    </select>
-                  </div>
+                <div>
+                  <label className="block font-bold mb-1">Official Email</label>
+                  <input
+                    type="email"
+                    value={editEmail}
+                    onChange={(e) => setEditEmail(e.target.value)}
+                    className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      isDark ? 'bg-slate-950 border-slate-700 text-white' : 'bg-slate-50 border-slate-300'
+                    }`}
+                  />
                 </div>
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className={`p-4 border-t flex items-center justify-end gap-2 shrink-0 ${
-              isDark ? 'bg-slate-850 border-slate-700' : 'bg-slate-50 border-slate-200'
-            }`}>
+            <div
+              className={`p-4 border-t flex items-center justify-end gap-2 shrink-0 ${
+                isDark ? 'bg-slate-850 border-slate-700' : 'bg-slate-50 border-slate-200'
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => setEditingMember(null)}

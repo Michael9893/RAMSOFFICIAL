@@ -33,7 +33,6 @@ export const AdminFormUploadModal: React.FC<AdminFormUploadModalProps> = ({
   onRefreshData,
   theme = 'light',
 }) => {
-  if (!isOpen) return null;
   const isDark = theme === 'dark';
 
   const [uploadMode, setUploadMode] = useState<'docs-link' | 'file'>('docs-link');
@@ -46,6 +45,8 @@ export const AdminFormUploadModal: React.FC<AdminFormUploadModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+
+  if (!isOpen) return null;
 
   const detectedEmbedUrl = googleDocsUrl.trim() ? getGoogleDriveEmbedUrl(googleDocsUrl.trim()) : null;
 

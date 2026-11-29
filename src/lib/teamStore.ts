@@ -1,3 +1,12 @@
+import {
+  collection,
+  doc,
+  onSnapshot,
+  setDoc,
+} from 'firebase/firestore';
+import { db } from './firebase.ts';
+import { getCurrentUser } from './authStore.ts';
+
 export interface TeamMember {
   id: string;
   name: string;
@@ -6,7 +15,7 @@ export interface TeamMember {
   office: string;
   email: string;
   phone?: string;
-  photoUrl?: string; // Base64 data URL or external URL
+  photoUrl?: string; // Admin-uploaded Base64 data URL or external URL (no pre-seeded photos)
   bgTheme: 'red' | 'yellow' | 'blue' | 'slate';
   sectionGroup: string;
   unit?: string;
@@ -21,60 +30,61 @@ export interface TeamSection {
   members: TeamMember[];
 }
 
-const STORAGE_KEY_TEAM = 'rams_team_members_v2';
+const STORAGE_KEY_TEAM = 'rams_team_members_v3';
 
 export const INITIAL_TEAM_MEMBERS: TeamMember[] = [
-  // 1. Executive Leadership
+  // 1. Regional Director
   {
     id: 'team-gopalan',
-    name: 'MARIA ANGELA S. GOPALAN',
+    name: 'MARIE ANGELA S. GOPALAN',
     designation: 'Regional Director',
-    roleDescription: 'Head of Agency / Regional Executive Director',
+    roleDescription: 'Office of the Regional Director',
     office: 'Office of the Regional Director (ORD)',
     email: 'ord.fo1@dswd.gov.ph',
-    bgTheme: 'red',
+    bgTheme: 'blue',
     sectionGroup: 'OFFICE OF THE REGIONAL DIRECTOR & EXECUTIVE LEADERSHIP',
     order: 1,
   },
+  // 2. Director III / ARDA
   {
     id: 'team-ubilas',
     name: 'MELECIO C. UBILAS, JR.',
-    designation: 'Assistant Regional Director for Administration',
-    roleDescription: 'Office of the ARDA',
+    designation: 'Director III / ARDA',
+    roleDescription: 'Assistant Regional Director for Administration',
     office: 'Office of the Assistant Regional Director for Administration',
     email: 'arda.fo1@dswd.gov.ph',
-    bgTheme: 'red',
+    bgTheme: 'blue',
     sectionGroup: 'OFFICE OF THE REGIONAL DIRECTOR & EXECUTIVE LEADERSHIP',
     order: 2,
   },
 
-  // 2. Administrative Division Leadership
+  // 3. SAO / AD
   {
     id: 'team-sonson',
-    name: 'HERMINIGILDA A. SONSON',
-    designation: 'Supervising Administrative Officer, AD',
-    roleDescription: 'Division Chief / Supervising Administrative Officer',
+    name: 'HERMENIGILDA L. SONSON',
+    designation: 'SAO / AD',
+    roleDescription: 'Supervising Administrative Officer / Administrative Division',
     office: 'Administrative Division (AD)',
     email: 'ad.fo1@dswd.gov.ph',
-    bgTheme: 'red',
+    bgTheme: 'blue',
     sectionGroup: 'ADMINISTRATIVE DIVISION',
     order: 3,
   },
 
-  // 3. Records and Archives Management Section Head
+  // 4. AO V / Head, RAMS
   {
     id: 'team-beninsig',
     name: 'CLEMCY S. BENINSIG',
-    designation: 'AOV / Head, RAMS',
+    designation: 'AO V / Head, RAMS',
     roleDescription: 'Administrative Officer V / Head, RAMS',
     office: 'Records and Archives Management Section (AD-RAMS)',
     email: 'rams.fo1@dswd.gov.ph',
-    bgTheme: 'red',
+    bgTheme: 'blue',
     sectionGroup: 'RECORDS AND ARCHIVES MANAGEMENT SECTION (RAMS)',
     order: 4,
   },
 
-  // 4. Records Unit
+  // 5. Records Unit
   {
     id: 'team-romero',
     name: 'NIERISSA JOY ROMERO',
@@ -82,8 +92,7 @@ export const INITIAL_TEAM_MEMBERS: TeamMember[] = [
     roleDescription: 'Records Unit',
     office: 'Records Unit - AD-RAMS',
     email: 'njlromero@dswd.gov.ph',
-    photoUrl: '/assets/team/nierissa_romero.png',
-    bgTheme: 'red',
+    bgTheme: 'blue',
     sectionGroup: 'RECORDS UNIT',
     unit: 'Records Unit',
     order: 5,
@@ -95,80 +104,77 @@ export const INITIAL_TEAM_MEMBERS: TeamMember[] = [
     roleDescription: 'Records Unit',
     office: 'Records Unit - AD-RAMS',
     email: 'michaelbaniqued.it@gmail.com',
-    photoUrl: '/assets/team/michael_baniqued.png',
-    bgTheme: 'red',
+    bgTheme: 'blue',
     sectionGroup: 'RECORDS UNIT',
     unit: 'Records Unit',
     order: 6,
   },
 
-  // 5. Archival Unit
-  {
-    id: 'team-vacant',
-    name: '(Vacant)',
-    designation: 'Archival Unit',
-    roleDescription: 'Position Currently Vacant',
-    office: 'Archival Unit - AD-RAMS',
-    email: 'rams.fo1@dswd.gov.ph',
-    bgTheme: 'slate',
-    sectionGroup: 'ARCHIVAL UNIT',
-    unit: 'Archival Unit',
-    isVacant: true,
-    order: 7,
-  },
-
-  // 6. Information and Digitization Unit
+  // 6. Digitization and Information System Unit
   {
     id: 'team-binongcal',
     name: 'ROCHELLE G. BINONGCAL',
     designation: 'Admin. Assistant I',
-    roleDescription: 'Information and Digitization Unit',
-    office: 'Information and Digitization Unit - AD-RAMS',
+    roleDescription: 'Digitization and Information System Unit',
+    office: 'Digitization and Information System Unit - AD-RAMS',
     email: 'rgbinongcal@dswd.gov.ph',
-    photoUrl: '/assets/team/rochelle_binongcal.png',
-    bgTheme: 'red',
-    sectionGroup: 'INFORMATION AND DIGITIZATION UNIT',
-    unit: 'Information and Digitization Unit',
-    order: 8,
+    bgTheme: 'blue',
+    sectionGroup: 'DIGITIZATION AND INFORMATION SYSTEM UNIT',
+    unit: 'Digitization and Information System Unit',
+    order: 7,
   },
   {
     id: 'team-reyes',
     name: 'JAN YURI C. REYES',
     designation: 'Admin. Aide IV',
-    roleDescription: 'Information and Digitization Unit',
-    office: 'Information and Digitization Unit - AD-RAMS',
+    roleDescription: 'Digitization and Information System Unit',
+    office: 'Digitization and Information System Unit - AD-RAMS',
     email: 'jysreyes@dswd.gov.ph',
-    photoUrl: '/assets/team/jan_yuri_reyes.png',
-    bgTheme: 'red',
-    sectionGroup: 'INFORMATION AND DIGITIZATION UNIT',
-    unit: 'Information and Digitization Unit',
-    order: 9,
+    bgTheme: 'blue',
+    sectionGroup: 'DIGITIZATION AND INFORMATION SYSTEM UNIT',
+    unit: 'Digitization and Information System Unit',
+    order: 8,
   },
 ];
 
+function sanitizePhotoUrl(photoUrl?: string): string | undefined {
+  if (!photoUrl || typeof photoUrl !== 'string') return undefined;
+  const trimmed = photoUrl.trim();
+  if (!trimmed || trimmed.startsWith('/assets/team/')) return undefined;
+  return trimmed;
+}
+
+function mergeMembersWithInitial(storedList: Partial<TeamMember>[]): TeamMember[] {
+  const existingMap = new Map(storedList.map((m) => [m.id, m]));
+  return INITIAL_TEAM_MEMBERS.map((initial) => {
+    const stored = existingMap.get(initial.id);
+    if (!stored) return initial;
+    return {
+      ...initial,
+      photoUrl: sanitizePhotoUrl(stored.photoUrl),
+      designation: stored.designation || initial.designation,
+      name: stored.name || initial.name,
+      roleDescription: stored.roleDescription || initial.roleDescription,
+      email: stored.email || initial.email,
+      bgTheme: stored.bgTheme || initial.bgTheme,
+    };
+  });
+}
+
 export function getStoredTeamMembers(): TeamMember[] {
   try {
+    // Clean up legacy cache key that contained pre-seeded team photos
+    try {
+      localStorage.removeItem('rams_team_members_v2');
+    } catch {
+      // ignore storage cleanup errors
+    }
+
     const raw = localStorage.getItem(STORAGE_KEY_TEAM);
     if (!raw) return INITIAL_TEAM_MEMBERS;
     const parsed: TeamMember[] = JSON.parse(raw);
     if (Array.isArray(parsed) && parsed.length > 0) {
-      const existingMap = new Map(parsed.map((m) => [m.id, m]));
-      return INITIAL_TEAM_MEMBERS.map((initial) => {
-        const stored = existingMap.get(initial.id);
-        if (stored) {
-          return {
-            ...initial,
-            // Keep admin-updated custom photo if set
-            photoUrl: stored.photoUrl || initial.photoUrl,
-            // Keep admin-edited fields if user updated them via admin modal
-            designation: stored.designation || initial.designation,
-            name: stored.name || initial.name,
-            roleDescription: stored.roleDescription || initial.roleDescription,
-            email: stored.email || initial.email,
-          };
-        }
-        return initial;
-      });
+      return mergeMembersWithInitial(parsed);
     }
     return INITIAL_TEAM_MEMBERS;
   } catch (e) {
@@ -185,16 +191,88 @@ export function saveStoredTeamMembers(members: TeamMember[]): void {
   }
 }
 
+export function subscribeToTeamMembers(onUpdate: (members: TeamMember[]) => void): () => void {
+  const q = collection(db, 'teamMembers');
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      if (snapshot.empty) {
+        onUpdate(getStoredTeamMembers());
+        return;
+      }
+      const cloudDocs = snapshot.docs.map((d) => ({
+        ...(d.data() as Partial<TeamMember>),
+        id: d.id,
+      }));
+      const merged = mergeMembersWithInitial(cloudDocs);
+      saveStoredTeamMembers(merged);
+      onUpdate(merged);
+    },
+    (error) => {
+      console.error('Firestore teamMembers listener error:', error);
+    }
+  );
+}
+
+function assertAdminRole(): void {
+  const user = getCurrentUser();
+  if (!user || user.role !== 'admin') {
+    throw new Error('Only administrators are authorized to upload or update team member photos.');
+  }
+}
+
+async function persistMemberToCloud(member: TeamMember): Promise<void> {
+  try {
+    await setDoc(doc(db, 'teamMembers', member.id), {
+      id: member.id,
+      name: member.name,
+      designation: member.designation,
+      roleDescription: member.roleDescription || '',
+      office: member.office,
+      email: member.email,
+      photoUrl: member.photoUrl || '',
+      bgTheme: member.bgTheme,
+      sectionGroup: member.sectionGroup,
+      unit: member.unit || '',
+      isVacant: !!member.isVacant,
+      order: member.order,
+    });
+  } catch (e) {
+    console.error('Firestore teamMember save failed:', e);
+  }
+}
+
 export function updateTeamMemberPhoto(memberId: string, photoUrl: string | undefined): TeamMember[] {
+  assertAdminRole();
   const current = getStoredTeamMembers();
-  const updated = current.map((m) => (m.id === memberId ? { ...m, photoUrl } : m));
+  const cleanPhoto = sanitizePhotoUrl(photoUrl);
+  const updated = current.map((m) => (m.id === memberId ? { ...m, photoUrl: cleanPhoto } : m));
   saveStoredTeamMembers(updated);
+
+  const target = updated.find((m) => m.id === memberId);
+  if (target) {
+    void persistMemberToCloud(target);
+  }
   return updated;
 }
 
 export function updateTeamMemberDetails(memberId: string, updates: Partial<TeamMember>): TeamMember[] {
+  assertAdminRole();
   const current = getStoredTeamMembers();
-  const updated = current.map((m) => (m.id === memberId ? { ...m, ...updates } : m));
+  const cleanUpdates: Partial<TeamMember> = {
+    ...updates,
+    photoUrl: 'photoUrl' in updates ? sanitizePhotoUrl(updates.photoUrl) : undefined,
+  };
+  if (!('photoUrl' in updates)) {
+    delete cleanUpdates.photoUrl;
+  }
+
+  const updated = current.map((m) => (m.id === memberId ? { ...m, ...cleanUpdates } : m));
   saveStoredTeamMembers(updated);
+
+  const target = updated.find((m) => m.id === memberId);
+  if (target) {
+    void persistMemberToCloud(target);
+  }
   return updated;
 }

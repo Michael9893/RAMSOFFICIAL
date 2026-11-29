@@ -19,6 +19,7 @@ import {
   HeartHandshake,
   LifeBuoy,
   Globe,
+  Users,
 } from 'lucide-react';
 import { AppNotification } from '../lib/notificationStore.ts';
 
@@ -31,7 +32,8 @@ export type AppTab =
   | 'issuances-all'
   | 'client-satisfaction'
   | 'ticketing'
-  | 'rmds';
+  | 'rmds'
+  | 'our-team';
 
 interface HeroBannerProps {
   currentUser: AppUser | null;
@@ -108,7 +110,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             className="flex items-center gap-2.5 sm:gap-3 cursor-pointer group"
-            title="RAMS Portal - DSWD FO-1"
+            title="RAMS Vault - DSWD FO-1"
           >
             {/* White Shield & Records Emblem */}
             <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white/15 border border-white/30 flex items-center justify-center text-white shadow-inner group-hover:bg-white/25 transition-all shrink-0">
@@ -119,7 +121,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             </div>
             <div className="flex flex-col">
               <span className="font-black text-lg sm:text-2xl tracking-wider text-white font-heading leading-tight drop-shadow-sm group-hover:text-sky-100 transition-colors">
-                RAMS PORTAL
+                RAMS VAULT
               </span>
               <span className="text-[9px] sm:text-[10px] uppercase font-bold text-sky-200 tracking-wider">
                 DSWD FO-1 • RECORDS & ARCHIVES
@@ -280,7 +282,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                 onClick={() => setServicesDropdownOpen(!servicesDropdownOpen)}
                 onMouseEnter={() => setServicesDropdownOpen(true)}
                 className={`transition-colors cursor-pointer flex items-center gap-1.5 py-1 ${
-                  activeTab === 'client-satisfaction' || activeTab === 'ticketing' || activeTab === 'rmds'
+                  activeTab === 'client-satisfaction' || activeTab === 'ticketing' || activeTab === 'rmds' || activeTab === 'our-team'
                     ? 'text-amber-300 font-bold border-b-2 border-amber-300 pb-0.5'
                     : 'text-sky-100 hover:text-white'
                 }`}
@@ -362,6 +364,25 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                     <span className="text-[10px] px-1.5 py-0.5 rounded font-bold bg-blue-100 text-blue-800">
                       Portal
                     </span>
+                  </button>
+
+                  {/* Our Team option */}
+                  <button
+                    onClick={() => {
+                      setServicesDropdownOpen(false);
+                      onSelectTab('our-team');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className={`w-full text-left px-4 py-2 text-[13px] font-medium transition-colors cursor-pointer flex items-center justify-between ${
+                      activeTab === 'our-team'
+                        ? 'bg-sky-50 text-sky-900 font-bold'
+                        : 'text-slate-700 hover:bg-sky-50 hover:text-sky-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <Users className="w-4 h-4 text-sky-600" />
+                      <span>Our Team</span>
+                    </div>
                   </button>
 
                   {/* Notifications & Bulletins option */}
@@ -630,6 +651,21 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
               <button
                 onClick={() => {
+                  onSelectTab('our-team');
+                  setMobileMenuOpen(false);
+                }}
+                className={`w-full py-2.5 px-3 rounded-lg text-left text-xs font-bold transition-colors flex items-center gap-1.5 ${
+                  activeTab === 'our-team'
+                    ? 'bg-sky-500 text-white font-black'
+                    : 'bg-[#173273] text-sky-100 hover:bg-[#20408d]'
+                }`}
+              >
+                <Users className="w-3.5 h-3.5 text-sky-300" />
+                <span>Our Team</span>
+              </button>
+
+              <button
+                onClick={() => {
                   setMobileMenuOpen(false);
                   onOpenNotifications?.();
                 }}
@@ -793,74 +829,49 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
       {/* Hero Banner Graphic Area */}
       {activeTab === 'home' ? (
-        /* HOME HERO: "RAMS PORTAL" with Hexagon Graphics */
+        /* HOME HERO: "RAMS VAULT" matching the unified geometric ribbon design */
         <div className={`relative w-full h-56 sm:h-72 md:h-80 overflow-hidden flex items-center justify-center ${
-          isDark ? 'bg-[#071330]' : 'bg-[#0c2363]'
+          isDark ? 'bg-[#091838]' : 'bg-[#0a2360]'
         }`}>
-          {/* Subtle geometric grid background */}
+          {/* Subtle geometric dot grid pattern */}
           <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
 
-          {/* Background Hexagon 1 (Center-Left) */}
-          <div
-            className="absolute left-[16%] sm:left-[22%] md:left-[26%] top-[8%] sm:top-[12%] w-44 sm:w-64 md:w-72 h-48 sm:h-64 md:h-72 pointer-events-none opacity-90"
-            style={{ transform: 'translate(-50%, 0)' }}
-          >
-            <svg viewBox="0 0 200 200" className="w-full h-full">
-              <polygon
-                points="100,6 186,55 186,153 100,196 14,153 14,55"
-                fill="#163884"
-                stroke="#eab308"
-                strokeWidth="4.5"
-                strokeLinejoin="round"
-              />
+          {/* Left Teal / Blue Diagonal Ribbon */}
+          <div className="absolute left-0 bottom-0 top-0 w-32 sm:w-48 pointer-events-none opacity-65">
+            <svg viewBox="0 0 160 200" className="w-full h-full" preserveAspectRatio="none">
+              <polygon points="0,0 100,0 30,200 0,200" fill="#0284c7" />
+              <polygon points="100,0 140,0 70,200 30,200" fill="#14b8a6" />
             </svg>
           </div>
 
-          {/* Background Hexagon 2 (Center-Right) */}
-          <div
-            className="absolute right-[22%] sm:right-[26%] md:right-[30%] top-[30%] sm:top-[34%] w-40 sm:w-60 md:w-68 h-44 sm:h-60 md:h-68 pointer-events-none opacity-90"
-            style={{ transform: 'translate(50%, 0)' }}
-          >
-            <svg viewBox="0 0 200 200" className="w-full h-full">
-              <polygon
-                points="100,6 186,55 186,153 100,196 14,153 14,55"
-                fill="#18419c"
-                stroke="#facc15"
-                strokeWidth="4.5"
-                strokeLinejoin="round"
-              />
+          {/* Right Red / Gold Chevron Accent */}
+          <div className="absolute right-0 bottom-0 top-0 w-40 sm:w-64 pointer-events-none opacity-70">
+            <svg viewBox="0 0 180 200" className="w-full h-full" preserveAspectRatio="none">
+              <polygon points="80,200 180,30 180,200" fill="#dc2626" />
+              <polygon points="30,200 130,30 155,30 55,200" fill="#facc15" />
             </svg>
           </div>
 
-          {/* Crimson/Red Geometric Accent on Far Right */}
-          <div className="absolute right-0 bottom-0 pointer-events-none">
-            <svg width="100" height="160" viewBox="0 0 100 160" fill="none">
-              <polygon points="100,0 20,160 100,160" fill="#dc2626" />
-              <polygon points="100,45 50,160 100,160" fill="#b91c1c" />
-            </svg>
-          </div>
+          {/* Foreground Title "RAMS VAULT" in PURE WHITE */}
+          <div className="relative z-10 px-4 sm:px-10 max-w-6xl w-full text-center select-none space-y-1.5 sm:space-y-2">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-white/20 text-sky-200 text-[10.5px] sm:text-xs font-bold uppercase tracking-wider">
+              <span>DSWD Field Office 1</span>
+              <span>•</span>
+              <span className="text-amber-300">AD-RAMS Gateway</span>
+            </div>
 
-          {/* Left Yellow/Blue Geometric Ribbon */}
-          <div className="absolute left-0 bottom-0 top-0 w-24 sm:w-36 pointer-events-none opacity-40">
-            <svg viewBox="0 0 120 200" className="w-full h-full" preserveAspectRatio="none">
-              <polygon points="0,0 80,0 20,200 0,200" fill="#facc15" />
-            </svg>
-          </div>
-
-          {/* Foreground Title "RAMS PORTAL" in PURE WHITE */}
-          <div className="relative z-10 px-4 select-none text-center">
             <h1
-              className="text-3xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-black tracking-tight uppercase text-white drop-shadow-lg"
+              className="text-3xl sm:text-6xl md:text-7xl lg:text-[5.5rem] font-black tracking-tight uppercase text-white leading-tight drop-shadow-lg"
               style={{
                 fontFamily: "'Montserrat', system-ui, sans-serif",
                 letterSpacing: '-0.01em',
                 textShadow: '0 4px 16px rgba(0,0,0,0.65), 0 2px 4px rgba(0,0,0,0.85)',
               }}
             >
-              RAMS PORTAL
+              RAMS VAULT
             </h1>
-            <p className="mt-1 text-[11px] sm:text-sm md:text-base font-bold tracking-widest text-sky-200 uppercase drop-shadow">
-              Records and Archives Management System
+            <p className="text-xs sm:text-sm md:text-base font-semibold text-sky-100 max-w-2xl mx-auto drop-shadow-sm">
+              Records and Archives Management System • DSWD FO1 La Union
             </p>
           </div>
         </div>
@@ -913,64 +924,95 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           </div>
         </div>
       ) : activeTab === 'resources' ? (
-        /* RESOURCES HERO: "RECORDS DISPOSITION SCHEDULE (RDS)" */
+        /* RESOURCES HERO: "RECORDS DISPOSITION SCHEDULE (RDS)" matching unified geometric ribbon design */
         <div className={`relative w-full h-56 sm:h-72 md:h-80 overflow-hidden flex items-center justify-center ${
-          isDark ? 'bg-[#0f172a]' : 'bg-[#f8fafc]'
+          isDark ? 'bg-[#091838]' : 'bg-[#0a2360]'
         }`}>
-          {/* Top Yellow Hexagon Contour Accent */}
-          <div
-            className="absolute left-[36%] sm:left-[42%] top-[-25%] w-64 sm:w-80 h-64 sm:h-80 pointer-events-none opacity-90"
-            style={{ transform: 'translate(-50%, 0)' }}
-          >
-            <svg viewBox="0 0 200 200" className="w-full h-full">
-              <polygon
-                points="100,6 186,55 186,153 100,196 14,153 14,55"
-                fill="none"
-                stroke="#eab308"
-                strokeWidth="4"
-                strokeLinejoin="round"
-              />
+          {/* Subtle geometric dot grid pattern */}
+          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+
+          {/* Left Teal / Blue Diagonal Ribbon */}
+          <div className="absolute left-0 bottom-0 top-0 w-32 sm:w-48 pointer-events-none opacity-65">
+            <svg viewBox="0 0 160 200" className="w-full h-full" preserveAspectRatio="none">
+              <polygon points="0,0 100,0 30,200 0,200" fill="#0284c7" />
+              <polygon points="100,0 140,0 70,200 30,200" fill="#14b8a6" />
             </svg>
           </div>
 
-          {/* Left Angular Dark Blue Shape */}
-          <div className="absolute left-0 top-0 bottom-0 w-32 sm:w-48 pointer-events-none opacity-85">
-            <svg viewBox="0 0 150 200" className="w-full h-full" preserveAspectRatio="none">
-              <polygon points="0,0 120,0 40,200 0,200" fill="#1e3a8a" />
-              <polygon points="120,0 150,0 70,200 40,200" fill="#facc15" />
-            </svg>
-          </div>
-
-          {/* Bottom Center Navy Chevron Accent */}
-          <div className="absolute left-[54%] bottom-0 w-44 h-16 pointer-events-none">
-            <svg viewBox="0 0 150 50" className="w-full h-full">
-              <polygon points="75,0 150,50 0,50" fill="#1e3a8a" />
-            </svg>
-          </div>
-
-          {/* Bottom Right Layered Triangles */}
-          <div className="absolute right-0 bottom-0 top-0 w-52 sm:w-80 md:w-96 pointer-events-none">
-            <svg viewBox="0 0 300 250" className="w-full h-full" preserveAspectRatio="none">
-              <polygon points="170,250 300,70 300,250" fill="#dc2626" />
-              <polygon points="110,250 250,50 280,70 140,250" fill="#facc15" />
-              <polygon points="60,250 200,80 230,110 90,250" fill="#172554" />
+          {/* Right Red / Gold Chevron Accent */}
+          <div className="absolute right-0 bottom-0 top-0 w-40 sm:w-64 pointer-events-none opacity-70">
+            <svg viewBox="0 0 180 200" className="w-full h-full" preserveAspectRatio="none">
+              <polygon points="80,200 180,30 180,200" fill="#dc2626" />
+              <polygon points="30,200 130,30 155,30 55,200" fill="#facc15" />
             </svg>
           </div>
 
           {/* Foreground Title */}
-          <div className="relative z-10 px-4 sm:px-10 max-w-6xl w-full text-center select-none">
+          <div className="relative z-10 px-4 sm:px-10 max-w-6xl w-full text-center select-none space-y-1.5 sm:space-y-2">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-white/20 text-sky-200 text-[10.5px] sm:text-xs font-bold uppercase tracking-wider">
+              <span>NAP General Records Disposition Schedule</span>
+              <span>•</span>
+              <span className="text-amber-300">RDS Resources</span>
+            </div>
+
             <h1
-              className={`text-2xl sm:text-4xl md:text-5xl lg:text-[4rem] font-black tracking-tight uppercase leading-tight ${
-                isDark ? 'text-white' : 'text-[#0d2159]'
-              }`}
+              className="text-2xl sm:text-4xl md:text-5xl lg:text-[3.8rem] font-black tracking-tight uppercase text-white leading-tight drop-shadow-md"
               style={{
                 fontFamily: "'Montserrat', system-ui, sans-serif",
                 letterSpacing: '-0.02em',
-                textShadow: isDark ? '0 2px 10px rgba(0,0,0,0.5)' : '0 2px 4px rgba(13,33,89,0.12)',
+                textShadow: '0 4px 16px rgba(0,0,0,0.65), 0 2px 4px rgba(0,0,0,0.85)',
               }}
             >
               RECORDS DISPOSITION SCHEDULE (RDS)
             </h1>
+
+            <p className="text-xs sm:text-sm md:text-base font-semibold text-sky-100 max-w-2xl mx-auto drop-shadow-sm">
+              Retention Guidelines & Disposition Reference • DSWD FO1 LA UNION
+            </p>
+          </div>
+        </div>
+      ) : activeTab === 'our-team' ? (
+        /* OUR TEAM HERO */
+        <div className={`relative w-full h-56 sm:h-72 md:h-80 overflow-hidden flex items-center justify-center ${
+          isDark ? 'bg-[#091838]' : 'bg-[#0c2363]'
+        }`}>
+          <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none" />
+
+          <div className="absolute left-0 bottom-0 top-0 w-28 sm:w-44 pointer-events-none opacity-60">
+            <svg viewBox="0 0 150 200" className="w-full h-full" preserveAspectRatio="none">
+              <polygon points="0,0 90,0 20,200 0,200" fill="#0284c7" />
+              <polygon points="90,0 130,0 60,200 20,200" fill="#facc15" />
+            </svg>
+          </div>
+
+          <div className="absolute right-0 bottom-0 top-0 w-36 sm:w-60 pointer-events-none opacity-70">
+            <svg viewBox="0 0 180 200" className="w-full h-full" preserveAspectRatio="none">
+              <polygon points="60,200 180,40 180,200" fill="#dc2626" />
+              <polygon points="20,200 120,40 140,40 40,200" fill="#facc15" />
+            </svg>
+          </div>
+
+          <div className="relative z-10 px-4 sm:px-10 max-w-6xl w-full text-center select-none space-y-1.5 sm:space-y-2">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-white/20 text-sky-200 text-[10.5px] sm:text-xs font-bold uppercase tracking-wider">
+              <span>DSWD Field Office 1 • Administrative Division</span>
+              <span>•</span>
+              <span className="text-amber-300">AD-RAMS Organizational Structure</span>
+            </div>
+
+            <h1
+              className="text-2xl sm:text-4xl md:text-5xl lg:text-[4.2rem] font-black tracking-tight uppercase text-white leading-tight drop-shadow-md"
+              style={{
+                fontFamily: "'Montserrat', system-ui, sans-serif",
+                letterSpacing: '-0.02em',
+                textShadow: '0 4px 16px rgba(0,0,0,0.65), 0 2px 4px rgba(0,0,0,0.85)',
+              }}
+            >
+              OUR TEAM
+            </h1>
+
+            <p className="text-xs sm:text-sm md:text-base font-semibold text-sky-100 max-w-2xl mx-auto drop-shadow-sm">
+              Records and Archives Management Section • Leadership & Personnel Directory
+            </p>
           </div>
         </div>
       ) : (

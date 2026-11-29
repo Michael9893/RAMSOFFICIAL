@@ -22,6 +22,9 @@ service cloud.firestore {
     match /satisfactionFeedbacks/{feedbackId} {
       allow read, write: if true;
     }
+    match /teamMembers/{memberId} {
+      allow read, write: if true;
+    }
   }
 }
 

@@ -39,6 +39,7 @@ import { MessengerialView } from './components/MessengerialView.tsx';
 import { ClientSatisfactionView } from './components/ClientSatisfactionView.tsx';
 import { TicketingSupportView } from './components/TicketingSupportView.tsx';
 import { RmdsView } from './components/RmdsView.tsx';
+import { MyTeamView } from './components/MyTeamView.tsx';
 import {
   subscribeToNotifications,
   getStoredNotifications,
@@ -91,6 +92,7 @@ export default function App() {
   });
 
   const [isAdminPanelOpen, setIsAdminPanelOpen] = useState(false);
+  const [adminInitialSectionId, setAdminInitialSectionId] = useState<string | undefined>(undefined);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [activeViewerSop, setActiveViewerSop] = useState<SopItem | null>(null);
   const [previewDriveFile, setPreviewDriveFile] = useState<SopFile | null>(null);
@@ -252,6 +254,7 @@ export default function App() {
         activeTab={activeTab}
         onSelectTab={setActiveTab}
         onOpenAdmin={() => {
+          setAdminInitialSectionId(undefined);
           if (!currentUser) {
             setIsLoginModalOpen(true);
           } else {
@@ -286,7 +289,8 @@ export default function App() {
             sectionId === 'resources' ||
             sectionId === 'client-satisfaction' ||
             sectionId === 'ticketing' ||
-            sectionId === 'rmds'
+            sectionId === 'rmds' ||
+            sectionId === 'our-team'
           ) {
             setActiveTab(sectionId as AppTab);
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -468,6 +472,13 @@ export default function App() {
             onNavigateToTab={setActiveTab}
             theme={theme}
           />
+        ) : activeTab === 'our-team' ? (
+          /* OUR TEAM TAB */
+          <MyTeamView
+            currentUser={currentUser}
+            onOpenLogin={() => setIsLoginModalOpen(true)}
+            theme={theme}
+          />
         ) : (
           /* ADMINISTRATIVE ISSUANCES TAB (2025 & 2026) */
           <AdministrativeIssuancesView
@@ -522,17 +533,29 @@ export default function App() {
           users={users}
           sopFiles={sopFiles}
           initialSectionId={
-            activeTab === 'resources'
+            adminInitialSectionId ||
+            (activeTab === 'resources'
               ? 'resource-rds'
               : activeTab === 'issuances-2025'
               ? 'issuance-2025'
               : activeTab === 'issuances-2026'
               ? 'issuance-2026'
-              : undefined
+              : activeTab === 'messengerial'
+              ? 'messengerial'
+              : activeTab === 'client-satisfaction'
+              ? 'client-satisfaction'
+              : activeTab === 'ticketing'
+              ? 'ticketing-support'
+              : activeTab === 'rmds'
+              ? 'rmds'
+              : undefined)
           }
           onRefreshData={handleRefreshData}
           onPreviewDriveLink={(file) => setPreviewDriveFile(file)}
-          onClose={() => setIsAdminPanelOpen(false)}
+          onClose={() => {
+            setIsAdminPanelOpen(false);
+            setAdminInitialSectionId(undefined);
+          }}
           theme={theme}
         />
       )}
@@ -548,6 +571,7 @@ export default function App() {
           onOpenAdminUpload={(sopId) => {
             setActiveViewerSop(null);
             if (currentUser?.role === 'admin') {
+              setAdminInitialSectionId(sopId);
               setIsAdminPanelOpen(true);
             } else {
               setIsLoginModalOpen(true);
@@ -604,9 +628,10 @@ export default function App() {
             sectionId === 'messengerial' ||
             sectionId === 'resources' ||
             sectionId === 'client-satisfaction' ||
-            sectionId === 'ticketing' ||
-            sectionId === 'rmds'
-          ) {
+              sectionId === 'ticketing' ||
+              sectionId === 'rmds' ||
+              sectionId === 'our-team'
+            ) {
             setActiveTab(sectionId as AppTab);
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }

@@ -567,9 +567,11 @@ export const MessengerialView: React.FC<MessengerialViewProps> = ({
                 <span className="font-bold truncate">
                   {primarySopDoc ? primarySopDoc.fileName : 'Messengerial Services SOP Document'}
                 </span>
-                <span className="text-[10px] px-2 py-0.5 rounded font-extrabold uppercase bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
-                  Google Docs Preview
-                </span>
+                {primarySopDoc && (
+                  <span className="text-[10px] px-2 py-0.5 rounded font-extrabold uppercase bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">
+                    Google Docs Preview
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-2 shrink-0">

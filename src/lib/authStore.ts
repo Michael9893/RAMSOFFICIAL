@@ -290,95 +290,7 @@ const DEFAULT_USERS: AppUser[] = [
   },
 ];
 
-const INITIAL_SOP_FILES: SopFile[] = [
-  {
-    id: 'csf-drive-form',
-    sopId: 'client-satisfaction',
-    sopTitle: 'Client Satisfaction Measurement (CSM/CSF) Form',
-    fileName: 'DSWD Citizen/Client Satisfaction Measurement (CSM) Official Survey Form (Google Docs)',
-    fileSize: 'Google Docs',
-    fileType: 'google-drive',
-    fileData: 'https://docs.google.com/document/d/1_DSWD_CSM_Client_Satisfaction_Form/preview',
-    isDriveLink: true,
-    driveUrl: 'https://docs.google.com/document/d/1_DSWD_CSM_Client_Satisfaction_Form/preview',
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-14 08:30 AM',
-    description: 'Official DSWD ARTA-compliant Client Satisfaction Measurement (CSM) survey form for AD-RAMS frontline and internal services.',
-    downloadCount: 88,
-  },
-  {
-    id: 'tpl-file-1',
-    sopId: 'tpl-general',
-    sopTitle: 'General Forms',
-    fileName: 'General-Document-Routing-Slip-2025.pdf',
-    fileSize: '210 KB',
-    fileType: 'application/pdf',
-    fileData: 'data:application/pdf;base64,JVBERi0xLjQKJUZpbGUgY29udGVudHMgZm9yIEdlbmVyYWwgRG9jdW1lbnQgUm91dGluZyBTbGlw',
-    isDriveLink: false,
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-14 09:00 AM',
-    description: 'Standard General Document Routing Slip for inter-division routing.',
-    downloadCount: 45,
-  },
-  {
-    id: 'tpl-drive-1',
-    sopId: 'tpl-general',
-    sopTitle: 'General Forms',
-    fileName: 'Google Drive: General Administrative Forms & Fillable Templates',
-    fileSize: 'Google Drive',
-    fileType: 'google-drive',
-    fileData: 'https://drive.google.com/drive/folders/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs',
-    isDriveLink: true,
-    driveUrl: 'https://drive.google.com/drive/folders/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs',
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-14 09:15 AM',
-    description: 'Official shared Google Drive folder containing all general printable forms.',
-    downloadCount: 68,
-  },
-  {
-    id: 'tpl-file-2',
-    sopId: 'tpl-admin-service',
-    sopTitle: 'Admin Service Forms',
-    fileName: 'Admin-Service-Request-Form-ASRF.docx',
-    fileSize: '115 KB',
-    fileType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    fileData: 'data:text/plain;base64,QWRtaW4gU2VydmljZSBSZXF1ZXN0IEZvcm0gKEFTUkYp',
-    isDriveLink: false,
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-16 03:20 PM',
-    description: 'Administrative Service request template for logistics and supplies.',
-    downloadCount: 19,
-  },
-  {
-    id: 'tpl-file-3',
-    sopId: 'tpl-records-related',
-    sopTitle: 'Records Related Forms',
-    fileName: 'Records-Disposition-Schedule-Form-RDS.pdf',
-    fileSize: '340 KB',
-    fileType: 'application/pdf',
-    fileData: 'data:application/pdf;base64,JVBERi0xLjQKUmVjb3JkcyBEaXNwb3NpdGlvbiBTY2hlZHVsZSBGb3Jt',
-    isDriveLink: false,
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-18 11:45 AM',
-    description: 'National Archives of the Philippines prescribed disposition template.',
-    downloadCount: 37,
-  },
-  {
-    id: 'tpl-drive-2',
-    sopId: 'tpl-fo1-unique',
-    sopTitle: 'FO 1 Unique Forms',
-    fileName: 'Google Drive: Field Office 1 Regional Customized Forms Drive',
-    fileSize: 'Google Drive',
-    fileType: 'google-drive',
-    fileData: 'https://drive.google.com/drive/folders/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs',
-    isDriveLink: true,
-    driveUrl: 'https://drive.google.com/drive/folders/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs',
-    uploadedBy: 'admin@dswd.gov.ph',
-    uploadedAt: '2025-02-20 04:10 PM',
-    description: 'DSWD Field Office 1 Regional Operations and records registry forms repository.',
-    downloadCount: 52,
-  },
-];
+const INITIAL_SOP_FILES: SopFile[] = [];
 
 const STORAGE_KEY_USERS = 'rams_users_v4';
 const STORAGE_KEY_FILES = 'rams_sop_files_v4';
@@ -414,6 +326,13 @@ const SEEDED_SOP_FILE_IDS = new Set([
   'rds-file-3',
   'rds-file-4',
   'rds-file-5',
+  'csf-drive-form',
+  'tpl-file-1',
+  'tpl-drive-1',
+  'tpl-file-2',
+  'tpl-file-3',
+  'tpl-drive-2',
+  'tkt-drive-form',
 ]);
 
 function isLegacyRemovedSopFile(file: Partial<SopFile>): boolean {
@@ -526,33 +445,19 @@ export function getStoredSopFiles(): SopFile[] {
     const raw = localStorage.getItem(STORAGE_KEY_FILES);
     if (raw) {
       const parsed: SopFile[] = JSON.parse(raw);
-      // Ensure administrative issuances files, mock ticketing forms, and legacy SOP files are removed per user request
-      const filtered = parsed.filter(
-        (f) =>
-          f.sopId !== 'issuance-2025' &&
-          f.sopId !== 'issuance-2026' &&
-          f.id !== 'tkt-drive-form' &&
-          !isLegacyRemovedSopFile(f)
-      );
-      const sanitized = filtered.map((f) => sanitizeFileForFirestore(f));
-      return sanitized;
+      const filtered = parsed.filter((f) => !isLegacyRemovedSopFile(f));
+      return filtered.map((f) => sanitizeFileForFirestore(f));
     }
   } catch (e) {
     console.error(e);
   }
-  return INITIAL_SOP_FILES.map((f) => sanitizeFileForFirestore(f));
+  return INITIAL_SOP_FILES;
 }
 
 export function saveStoredSopFiles(files: SopFile[]): void {
   try {
-    // Filter out any administrative issuances and legacy SOP files to ensure they remain clean
     const sanitized = files
-      .filter(
-        (f) =>
-          f.sopId !== 'issuance-2025' &&
-          f.sopId !== 'issuance-2026' &&
-          !isLegacyRemovedSopFile(f)
-      )
+      .filter((f) => !isLegacyRemovedSopFile(f))
       .map((f) => sanitizeFileForFirestore(f));
     localStorage.setItem(STORAGE_KEY_FILES, JSON.stringify(sanitized));
   } catch (e) {
@@ -641,29 +546,21 @@ export function subscribeToSopFiles(callback: (files: SopFile[]) => void): () =>
   // Emit initial local cache immediately
   callback(getStoredSopFiles());
 
-  let initialized = false;
-
   const unsubscribe = onSnapshot(
     collection(db, 'sopFiles'),
-    async (snapshot) => {
-      if (snapshot.empty && !initialized) {
-        initialized = true;
-        // Cloud is empty: Seed initial files to Firestore
-        try {
-          for (const f of INITIAL_SOP_FILES) {
-            const clean = sanitizeFileForFirestore(f);
-            await setDoc(doc(db, 'sopFiles', clean.id), cleanFirestorePayload(clean));
-          }
-        } catch (e) {
-          console.warn('Seeding sopFiles to Firestore failed:', e);
+    (snapshot) => {
+      if (snapshot.empty) {
+        if (!snapshot.metadata.fromCache) {
+          saveStoredSopFiles([]);
+          callback([]);
+        } else {
+          callback(getStoredSopFiles());
         }
-        callback(INITIAL_SOP_FILES.map((f) => sanitizeFileForFirestore(f)));
       } else {
-        initialized = true;
         const list: SopFile[] = [];
         snapshot.forEach((d) => {
           const item = sanitizeFileForFirestore(d.data() as Partial<SopFile>);
-          if (isLegacyRemovedSopFile(item) || item.id === 'tkt-drive-form') {
+          if (isLegacyRemovedSopFile(item)) {
             deleteDoc(doc(db, 'sopFiles', d.id)).catch(() => {});
             return;
           }
@@ -883,12 +780,22 @@ export async function deleteUser(userId: string): Promise<void> {
   }
 }
 
+function requireAdminRole(actionLabel: string): AppUser {
+  const activeUser = getCurrentUser();
+  if (!activeUser || activeUser.role !== 'admin') {
+    throw new Error(`Only administrators are authorized to ${actionLabel}.`);
+  }
+  return activeUser;
+}
+
 export async function uploadSopFile(file: SopFile): Promise<void> {
-  const stamped: SopFile = SOP_CATEGORY_IDS.has(file.sopId)
-    ? { ...file, sopCleanupVersion: 2 }
-    : file.sopId === 'resource-rds'
-    ? { ...file, sopCleanupVersion: 3 }
-    : file;
+  const activeAdmin = requireAdminRole('upload files');
+  const stamped: SopFile = {
+    ...file,
+    uploadedBy: file.uploadedBy || activeAdmin.email,
+    ...(SOP_CATEGORY_IDS.has(file.sopId) ? { sopCleanupVersion: 2 } : {}),
+    ...(file.sopId === 'resource-rds' ? { sopCleanupVersion: 3 } : {}),
+  };
   const clean = sanitizeFileForFirestore(stamped);
 
   // Immediate local update
@@ -911,6 +818,8 @@ export async function uploadSopFile(file: SopFile): Promise<void> {
 }
 
 export async function deleteSopFile(fileId: string): Promise<void> {
+  requireAdminRole('delete files');
+
   // Immediate local update
   const current = getStoredSopFiles();
   saveStoredSopFiles(current.filter((f) => f.id !== fileId));
@@ -1085,6 +994,7 @@ export function subscribeToMessengerialRecords(
 export async function createMessengerialRecord(
   data: Omit<MessengerialRecord, 'id' | 'postedAt'>
 ): Promise<MessengerialRecord> {
+  requireAdminRole('post messengerial dispatches and attachments');
   const newRecord = sanitizeMessengerialRecord({
     ...data,
     id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -1110,6 +1020,7 @@ export async function updateMessengerialRecord(
   id: string,
   updates: Partial<MessengerialRecord>
 ): Promise<void> {
+  requireAdminRole('update messengerial dispatches and attachments');
   const current = getStoredMessengerialRecords();
   const updated = current.map((r) => (r.id === id ? sanitizeMessengerialRecord({ ...r, ...updates }) : r));
   saveStoredMessengerialRecords(updated);
@@ -1124,6 +1035,7 @@ export async function updateMessengerialRecord(
 }
 
 export async function deleteMessengerialRecord(id: string): Promise<void> {
+  requireAdminRole('delete messengerial dispatches');
   const current = getStoredMessengerialRecords();
   saveStoredMessengerialRecords(current.filter((r) => r.id !== id));
 

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   AppUser,
   SopFile,
@@ -17,6 +17,7 @@ import {
   TEMPLATE_CATEGORIES,
   RESOURCE_CATEGORIES,
   ISSUANCE_CATEGORIES,
+  SYSTEM_CATEGORIES,
 } from '../lib/authStore.ts';
 import { createNotification } from '../lib/notificationStore.ts';
 import {
@@ -69,8 +70,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [activeTab, setActiveTab] = useState<'upload' | 'users'>('upload');
   const [uploadMode, setUploadMode] = useState<'file' | 'drive'>('file');
 
-  // Selected Target Section (Resources, SOPs, or Templates)
+  // Selected Target Section (Resources, SOPs, Issuances, Templates, or System Portals)
   const [selectedSectionId, setSelectedSectionId] = useState(initialSectionId || ALL_UPLOADABLE_SECTIONS[0].id);
+
+  useEffect(() => {
+    if (initialSectionId) {
+      setSelectedSectionId(initialSectionId);
+    }
+  }, [initialSectionId]);
 
   // Upload file state
   const [fileDescription, setFileDescription] = useState('');
@@ -215,14 +222,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setUploadLoading(false);
       }
     } else {
-      // Google Drive / Google Docs Link Upload
+      // Google Drive / Google Docs / Website Link Upload
       if (!driveTitle.trim() || !driveUrl.trim()) {
-        setUploadError('Please enter both a Title and a valid Google Docs or Google Drive link.');
+        setUploadError('Please enter both a Title and a valid Google Docs, Google Drive, Google Forms, or Website URL.');
         return;
       }
 
-      if (!driveUrl.includes('drive.google.com') && !driveUrl.includes('docs.google.com')) {
-        setUploadError('Please provide a valid Google Drive or Google Docs link (drive.google.com or docs.google.com).');
+      const trimmedUrl = driveUrl.trim();
+      if (!trimmedUrl.startsWith('http://') && !trimmedUrl.startsWith('https://')) {
+        setUploadError('Please provide a valid URL starting with https:// or http://.');
         return;
       }
 
@@ -231,17 +239,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setUploadSuccess('');
 
       try {
-        const isGoogleDocs = driveUrl.includes('docs.google.com/document');
+        const isGoogleDocs = trimmedUrl.includes('docs.google.com/document');
+        const isGoogleForms = trimmedUrl.includes('docs.google.com/forms');
+        const isGoogleDrive = trimmedUrl.includes('drive.google.com');
+        const linkLabel = isGoogleDocs
+          ? 'Google Docs'
+          : isGoogleForms
+          ? 'Google Form'
+          : isGoogleDrive
+          ? 'Google Drive'
+          : 'Website Link';
         const newDriveFile: SopFile = {
           id: `drive-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
           sopId: selectedSectionId,
           sopTitle: targetTitle,
           fileName: driveTitle.trim(),
-          fileSize: isGoogleDocs ? 'Google Docs' : 'Google Drive',
+          fileSize: linkLabel,
           fileType: isGoogleDocs ? 'google-docs' : 'google-drive',
-          fileData: driveUrl.trim(),
+          fileData: trimmedUrl,
           isDriveLink: true,
-          driveUrl: driveUrl.trim(),
+          driveUrl: trimmedUrl,
           uploadedBy: currentUser.email,
           uploadedAt: new Date().toLocaleDateString('en-US', {
             year: 'numeric',
@@ -257,14 +274,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         await uploadSopFile(newDriveFile);
         createNotification({
           type: 'upload',
-          title: `New ${isGoogleDocs ? 'Google Docs' : 'Resource'} Published: ${newDriveFile.fileName}`,
-          message: `Admin posted a new ${isGoogleDocs ? 'Google Docs document' : 'Google Drive resource'} for ${targetTitle}. Interactive preview is available.`,
+          title: `New ${linkLabel} Published: ${newDriveFile.fileName}`,
+          message: `Admin posted a new ${linkLabel} for ${targetTitle}. Interactive preview is available.`,
           createdBy: currentUser.email,
           priority: 'normal',
           targetSection: selectedSectionId,
           targetTitle: targetTitle,
           fileId: newDriveFile.id,
-          fileUrl: driveUrl.trim(),
+          fileUrl: trimmedUrl,
           isDriveLink: true,
         }).catch(() => {});
 
@@ -272,7 +289,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setDriveTitle('');
         setDriveUrl('');
         setDriveDescription('');
-        setUploadSuccess(`Successfully added ${isGoogleDocs ? 'Google Docs' : 'Google Drive'} link "${newDriveFile.fileName}" for ${targetTitle}!`);
+        setUploadSuccess(`Successfully added ${linkLabel} "${newDriveFile.fileName}" for ${targetTitle}!`);
       } catch (err) {
         setUploadError('Failed to save link: ' + (err as Error).message);
       } finally {
@@ -561,7 +578,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       ))}
                     </optgroup>
                     <optgroup label="Standard Operating Procedures (SOPs)">
-                      {SOP_CATEGORIES.filter((sop) => sop.id !== 'messengerial').map((sop) => (
+                      {SOP_CATEGORIES.map((sop) => (
                         <option key={sop.id} value={sop.id}>
                           SOP: {sop.title}
                         </option>
@@ -578,6 +595,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       {TEMPLATE_CATEGORIES.map((tpl) => (
                         <option key={tpl.id} value={tpl.id}>
                           Template: {tpl.title}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Assistance, Feedback & System Portals">
+                      {SYSTEM_CATEGORIES.map((sys) => (
+                        <option key={sys.id} value={sys.id}>
+                          Portal/Form: {sys.title}
                         </option>
                       ))}
                     </optgroup>

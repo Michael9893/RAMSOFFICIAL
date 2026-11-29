@@ -37,6 +37,26 @@
         "sopCleanupVersion": { "type": "number" }
       },
       "required": ["id", "sopId", "sopTitle", "fileName", "fileData", "uploadedBy", "uploadedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Organizational team member profile and admin-uploaded portrait photo.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "designation": { "type": "string" },
+        "roleDescription": { "type": "string" },
+        "office": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "bgTheme": { "type": "string", "enum": ["red", "yellow", "blue", "slate"] },
+        "sectionGroup": { "type": "string" },
+        "unit": { "type": "string" },
+        "isVacant": { "type": "boolean" },
+        "order": { "type": "number" }
+      },
+      "required": ["id", "name", "designation", "sectionGroup", "order"]
     }
   },
   "firestore": {
@@ -47,6 +67,10 @@
     "/sopFiles/{fileId}": {
       "schema": "SopFile",
       "description": "Uploaded SOP attachments downloadable by users and manageable by admins."
+    },
+    "/teamMembers/{memberId}": {
+      "schema": "TeamMember",
+      "description": "Our Team members and admin-uploaded portraits."
     }
   }
 }
