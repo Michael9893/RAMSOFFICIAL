@@ -233,10 +233,10 @@ export const LoginModal: React.FC<LoginModalProps> = ({
         <div
           className={`w-full md:w-[56%] p-0 flex items-center justify-center relative overflow-hidden select-none border-b md:border-b-0 md:border-r shrink-0 ${
             isDark ? 'border-slate-700' : 'border-slate-200'
-          } bg-[#f4f7fb] bg-[linear-gradient(to_right,rgba(148,163,184,0.14)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.14)_1px,transparent_1px)] bg-[size:32px_32px]`}
+          } bg-white`}
         >
           <img
-            src="/assets/aistudio/Gemini_Generated_Image_2ta6o02ta6o02ta6_86d0c4e9.jpg"
+            src="/assets/aistudio/Gemini_Generated_Image_88s37288s37288s3_e2ad4cf2.jpg"
             alt="RAMS VAULT - Digital Secure Archive and Records Repository"
             className="w-full h-auto md:h-full object-contain block"
           />
@@ -660,13 +660,9 @@ export const LoginModal: React.FC<LoginModalProps> = ({
           </div>
 
           {/* Bottom Bar: Continue as Guest / Browse Portal */}
-          <div className={`pt-4 mt-4 border-t flex items-center justify-between text-xs ${
+          <div className={`pt-4 mt-4 border-t flex items-center justify-end text-xs ${
             isDark ? 'border-slate-800' : 'border-slate-200'
           }`}>
-            <span className="text-[11px] text-slate-400">
-              Need to check directives first?
-            </span>
-
             <button
               type="button"
               onClick={() => {

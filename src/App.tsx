@@ -498,13 +498,7 @@ export default function App() {
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
             onPreviewDriveLink={(file) => setPreviewDriveFile(file)}
-            onPreviewFile={(file) => {
-              setActiveViewerSop({
-                id: file.sopId,
-                title: file.sopTitle,
-                icon: null,
-              });
-            }}
+            onPreviewFile={(file) => setPreviewDriveFile(file)}
             onRefreshData={handleRefreshData}
             onOpenLogin={() => setIsLoginModalOpen(true)}
             theme={theme}

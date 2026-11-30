@@ -19,6 +19,8 @@ import {
   Lock,
   LifeBuoy,
   Globe,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { AdminFormUploadModal } from './AdminFormUploadModal.tsx';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal.tsx';
@@ -57,6 +59,7 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
   const [feedbackToDelete, setFeedbackToDelete] = useState<string | null>(null);
   const [docToDelete, setDocToDelete] = useState<SopFile | null>(null);
+  const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
 
   const handleDeleteFeedback = async () => {
     if (!feedbackToDelete) return;
@@ -292,20 +295,43 @@ export const ClientSatisfactionView: React.FC<ClientSatisfactionViewProps> = ({
           </div>
 
           {/* Embedded Google Docs / Form View (Desktop & Mobile Viewport) */}
-          <div className={`rounded-2xl border overflow-hidden shadow-sm flex flex-col ${
+          <div className={`${
+            isPreviewFullscreen
+              ? 'fixed inset-0 z-50 w-screen h-screen rounded-none'
+              : 'rounded-2xl border shadow-sm'
+          } overflow-hidden flex flex-col ${
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
           }`}>
-            <div className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+            <div className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs shrink-0">
               <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-sky-500" />
                 <span>Embedded Google Docs Live Preview (Desktop & Mobile Adaptive)</span>
               </span>
-              <span className="text-[11px] text-slate-400">
-                Scroll to view entire form
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] text-slate-400 hidden sm:inline">
+                  Scroll to view entire form
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewFullscreen((prev) => !prev)}
+                  className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  {isPreviewFullscreen ? (
+                    <>
+                      <Minimize2 className="w-3.5 h-3.5" />
+                      <span>Exit Full Screen</span>
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span>Full Screen</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
-            <div className="w-full h-[650px] bg-slate-50 dark:bg-slate-950 flex flex-col">
+            <div className={`${isPreviewFullscreen ? 'flex-1' : 'h-[88vh] min-h-[650px]'} w-full bg-slate-50 dark:bg-slate-950 flex flex-col`}>
               {previewEmbedUrl ? (
                 <iframe
                   src={previewEmbedUrl}

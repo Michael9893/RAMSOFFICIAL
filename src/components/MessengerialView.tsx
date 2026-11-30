@@ -43,6 +43,8 @@ import {
   Lock,
   Download,
   BookOpen,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal.tsx';
 import { AdminFormUploadModal } from './AdminFormUploadModal.tsx';
@@ -74,6 +76,7 @@ export const MessengerialView: React.FC<MessengerialViewProps> = ({
   const [activeMainSection, setActiveMainSection] = useState<'tracker' | 'sop'>('tracker');
   const [isSopUploadModalOpen, setIsSopUploadModalOpen] = useState(false);
   const [sopFileToDelete, setSopFileToDelete] = useState<SopFile | null>(null);
+  const [isSopPreviewFullscreen, setIsSopPreviewFullscreen] = useState(false);
 
   // Messengerial SOP files
   const messengerialSopFiles = sopFiles.filter((f) => f.sopId === 'messengerial');
@@ -558,10 +561,14 @@ export const MessengerialView: React.FC<MessengerialViewProps> = ({
           </div>
 
           {/* Primary Google Docs Live Preview (Embedded Desktop & Mobile View) */}
-          <div className={`rounded-2xl border overflow-hidden shadow-sm flex flex-col ${
+          <div className={`${
+            isSopPreviewFullscreen
+              ? 'fixed inset-0 z-50 w-screen h-screen rounded-none'
+              : 'rounded-2xl border shadow-sm'
+          } overflow-hidden flex flex-col ${
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
           }`}>
-            <div className="px-4 py-3 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            <div className="px-4 py-3 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs shrink-0">
               <div className="flex items-center gap-2 min-w-0">
                 <FileText className="w-4 h-4 text-sky-500 shrink-0" />
                 <span className="font-bold truncate">
@@ -575,6 +582,23 @@ export const MessengerialView: React.FC<MessengerialViewProps> = ({
               </div>
 
               <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setIsSopPreviewFullscreen((prev) => !prev)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-800 dark:text-white transition-colors cursor-pointer flex items-center gap-1.5"
+                >
+                  {isSopPreviewFullscreen ? (
+                    <>
+                      <Minimize2 className="w-3.5 h-3.5" />
+                      <span>Exit Full Screen</span>
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span>Full Screen</span>
+                    </>
+                  )}
+                </button>
                 {primarySopDoc && (
                   <>
                     {onPreviewDriveLink && (
@@ -584,7 +608,7 @@ export const MessengerialView: React.FC<MessengerialViewProps> = ({
                         className="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white transition-colors cursor-pointer flex items-center gap-1.5"
                       >
                         <Eye className="w-3.5 h-3.5" />
-                        <span>Fullscreen Preview</span>
+                        <span>Fullscreen Modal</span>
                       </button>
                     )}
                     <a
@@ -602,7 +626,7 @@ export const MessengerialView: React.FC<MessengerialViewProps> = ({
             </div>
 
             {/* Embedded Responsive iFrame */}
-            <div className="w-full h-[650px] bg-slate-50 dark:bg-slate-950 flex flex-col">
+            <div className={`${isSopPreviewFullscreen ? 'flex-1' : 'h-[88vh] min-h-[650px]'} w-full bg-slate-50 dark:bg-slate-950 flex flex-col`}>
               {primarySopEmbedUrl ? (
                 <iframe
                   src={primarySopEmbedUrl}
@@ -694,14 +718,26 @@ export const MessengerialView: React.FC<MessengerialViewProps> = ({
                       )}
 
                       {!f.isDriveLink && (
-                        <a
-                          href={f.fileData}
-                          download={f.fileName}
-                          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center gap-1 transition-colors"
-                        >
-                          <Download className="w-3.5 h-3.5" />
-                          <span>Download</span>
-                        </a>
+                        <>
+                          {onPreviewDriveLink && (
+                            <button
+                              type="button"
+                              onClick={() => onPreviewDriveLink(f)}
+                              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white flex items-center gap-1 transition-colors cursor-pointer"
+                            >
+                              <Eye className="w-3.5 h-3.5" />
+                              <span>Preview</span>
+                            </button>
+                          )}
+                          <a
+                            href={f.fileData}
+                            download={f.fileName}
+                            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 flex items-center gap-1 transition-colors"
+                          >
+                            <Download className="w-3.5 h-3.5" />
+                            <span>Download</span>
+                          </a>
+                        </>
                       )}
 
                       {isAdmin && (
@@ -1769,66 +1805,106 @@ export const MessengerialView: React.FC<MessengerialViewProps> = ({
 
       {/* Waybill Attachment Preview Modal */}
       {previewAttachment && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className={`w-full max-w-xl max-h-[90vh] flex flex-col rounded-2xl border shadow-2xl overflow-hidden ${
-            isDark ? 'bg-slate-900 border-slate-700 text-white' : 'bg-white border-slate-200 text-slate-900'
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className={`w-full h-full flex flex-col overflow-hidden ${
+            isDark ? 'bg-slate-900 text-white' : 'bg-white text-slate-900'
           }`}>
-            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <div>
-                <h4 className="font-bold text-sm">Attached Waybill Receipt / Scan</h4>
+            <div className="px-4 py-3 sm:px-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shrink-0">
+              <div className="min-w-0">
+                <h4 className="font-bold text-sm sm:text-base truncate">
+                  {previewAttachment.title || 'Attached Waybill Receipt / Scan'}
+                </h4>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
                   Tracking #: {previewAttachment.trackingNumber}
                 </p>
               </div>
-              <button
-                onClick={() => setPreviewAttachment(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <div className="p-4 overflow-y-auto flex-1 flex items-center justify-center min-h-[300px]">
-              {previewAttachment.driveUrl ? (
-                <div className="text-center space-y-3">
-                  <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-600 mx-auto">
-                    <ExternalLink className="w-6 h-6" />
-                  </div>
-                  <p className="text-xs text-slate-600 dark:text-slate-300">
-                    This waybill is stored in Google Drive:
-                  </p>
+              <div className="flex items-center gap-2 shrink-0">
+                {previewAttachment.driveUrl && (
                   <a
                     href={previewAttachment.driveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5"
+                    className="px-3 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5"
                   >
                     <span>Open in Google Drive</span>
                     <ExternalLink className="w-3.5 h-3.5" />
                   </a>
-                </div>
+                )}
+                {!previewAttachment.driveUrl && previewAttachment.data && (
+                  <a
+                    href={previewAttachment.data}
+                    download={`Waybill-${previewAttachment.trackingNumber}`}
+                    className="px-3 py-1.5 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                )}
+                <button
+                  onClick={() => setPreviewAttachment(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-auto flex items-center justify-center bg-slate-100 dark:bg-slate-950">
+              {previewAttachment.driveUrl ? (
+                getGoogleDriveEmbedUrl(previewAttachment.driveUrl) ? (
+                  <iframe
+                    src={getGoogleDriveEmbedUrl(previewAttachment.driveUrl) || previewAttachment.driveUrl}
+                    title={`Waybill-${previewAttachment.trackingNumber}`}
+                    className="w-full h-full border-0 bg-white"
+                    allow="autoplay; fullscreen"
+                  />
+                ) : (
+                  <div className="text-center space-y-3 p-6">
+                    <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 flex items-center justify-center text-amber-600 mx-auto">
+                      <ExternalLink className="w-6 h-6" />
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                      This waybill is stored in Google Drive:
+                    </p>
+                    <a
+                      href={previewAttachment.driveUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5"
+                    >
+                      <span>Open in Google Drive</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                )
               ) : previewAttachment.data ? (
-                <div className="w-full flex justify-center">
-                  {previewAttachment.data.startsWith('data:image') ? (
+                previewAttachment.data.startsWith('data:image') ? (
+                  <div className="w-full h-full flex items-center justify-center p-4">
                     <img
                       src={previewAttachment.data}
                       alt="Waybill Attachment"
-                      className="max-h-[60vh] max-w-full rounded-lg object-contain shadow-sm"
+                      className="max-h-full max-w-full rounded-lg object-contain shadow-md"
                     />
-                  ) : (
-                    <div className="text-center space-y-3">
-                      <FileText className="w-16 h-16 text-sky-500 mx-auto" />
-                      <p className="text-xs font-semibold">{previewAttachment.title}</p>
-                      <a
-                        href={previewAttachment.data}
-                        download={`Waybill-${previewAttachment.trackingNumber}`}
-                        className="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5"
-                      >
-                        <span>Download Waybill File</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                ) : previewAttachment.data.startsWith('data:application/pdf') ? (
+                  <iframe
+                    src={previewAttachment.data}
+                    title={`Waybill-${previewAttachment.trackingNumber}`}
+                    className="w-full h-full border-0 bg-white"
+                  />
+                ) : (
+                  <div className="text-center space-y-3 p-6">
+                    <FileText className="w-16 h-16 text-sky-500 mx-auto" />
+                    <p className="text-xs font-semibold">{previewAttachment.title}</p>
+                    <a
+                      href={previewAttachment.data}
+                      download={`Waybill-${previewAttachment.trackingNumber}`}
+                      className="px-4 py-2 bg-[#0284c7] hover:bg-[#0369a1] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5"
+                    >
+                      <span>Download Waybill File</span>
+                    </a>
+                  </div>
+                )
               ) : (
                 <p className="text-xs text-slate-400">No preview available for this document.</p>
               )}

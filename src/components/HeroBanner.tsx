@@ -949,12 +949,6 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
 
           {/* Foreground Title */}
           <div className="relative z-10 px-4 sm:px-10 max-w-6xl w-full text-center select-none space-y-1.5 sm:space-y-2">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/10 backdrop-blur-xs border border-white/20 text-sky-200 text-[10.5px] sm:text-xs font-bold uppercase tracking-wider">
-              <span>NAP General Records Disposition Schedule</span>
-              <span>•</span>
-              <span className="text-amber-300">RDS Resources</span>
-            </div>
-
             <h1
               className="text-2xl sm:text-4xl md:text-5xl lg:text-[3.8rem] font-black tracking-tight uppercase text-white leading-tight drop-shadow-md"
               style={{

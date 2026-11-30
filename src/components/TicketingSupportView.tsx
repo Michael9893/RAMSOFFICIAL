@@ -28,6 +28,8 @@ import {
   ChevronRight,
   HeartHandshake,
   Globe,
+  Maximize2,
+  Minimize2,
 } from 'lucide-react';
 import { AdminFormUploadModal } from './AdminFormUploadModal.tsx';
 import { ConfirmDeleteModal } from './ConfirmDeleteModal.tsx';
@@ -70,6 +72,7 @@ export const TicketingSupportView: React.FC<TicketingSupportViewProps> = ({
   const [selectedTicketDetail, setSelectedTicketDetail] = useState<SupportTicket | null>(null);
   const [ticketToDelete, setTicketToDelete] = useState<string | null>(null);
   const [docToDelete, setDocToDelete] = useState<SopFile | null>(null);
+  const [isPreviewFullscreen, setIsPreviewFullscreen] = useState(false);
 
   // Admin resolution editing state
   const [editingResolutionNotes, setEditingResolutionNotes] = useState('');
@@ -432,20 +435,43 @@ export const TicketingSupportView: React.FC<TicketingSupportViewProps> = ({
           </div>
 
           {/* Embedded Google Forms / Docs Viewer */}
-          <div className={`rounded-2xl border overflow-hidden shadow-sm flex flex-col ${
+          <div className={`${
+            isPreviewFullscreen
+              ? 'fixed inset-0 z-50 w-screen h-screen rounded-none'
+              : 'rounded-2xl border shadow-sm'
+          } overflow-hidden flex flex-col ${
             isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
           }`}>
-            <div className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
+            <div className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs shrink-0">
               <span className="font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-sky-500" />
                 <span>Embedded Google Form Live Preview (Desktop & Mobile Adaptive)</span>
               </span>
-              <span className="text-[11px] text-slate-400">
-                Official Support Slip
-              </span>
+              <div className="flex items-center gap-3">
+                <span className="text-[11px] text-slate-400 hidden sm:inline">
+                  Official Support Slip
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsPreviewFullscreen((prev) => !prev)}
+                  className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  {isPreviewFullscreen ? (
+                    <>
+                      <Minimize2 className="w-3.5 h-3.5" />
+                      <span>Exit Full Screen</span>
+                    </>
+                  ) : (
+                    <>
+                      <Maximize2 className="w-3.5 h-3.5" />
+                      <span>Full Screen</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
-            <div className="w-full min-h-[500px] h-[650px] bg-slate-50 dark:bg-slate-950 flex flex-col">
+            <div className={`${isPreviewFullscreen ? 'flex-1' : 'min-h-[650px] h-[88vh]'} w-full bg-slate-50 dark:bg-slate-950 flex flex-col`}>
               {previewEmbedUrl ? (
                 <iframe
                   src={previewEmbedUrl}

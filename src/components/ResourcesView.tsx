@@ -347,14 +347,24 @@ export const ResourcesView: React.FC<ResourcesViewProps> = ({
                             </a>
                           </>
                         ) : (
-                          <button
-                            onClick={() => handleDownload(file)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-800 rounded text-[11px] font-semibold transition-colors cursor-pointer"
-                            title="Download file"
-                          >
-                            <Download className="w-3 h-3" />
-                            <span>Download</span>
-                          </button>
+                          <>
+                            <button
+                              onClick={() => onPreviewDriveLink(file)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded text-[11px] font-semibold transition-colors cursor-pointer"
+                              title="Preview file in fullscreen viewer"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>Preview</span>
+                            </button>
+                            <button
+                              onClick={() => handleDownload(file)}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-800 rounded text-[11px] font-semibold transition-colors cursor-pointer"
+                              title="Download file"
+                            >
+                              <Download className="w-3 h-3" />
+                              <span>Download</span>
+                            </button>
+                          </>
                         )}
 
                         {/* Admin Delete */}

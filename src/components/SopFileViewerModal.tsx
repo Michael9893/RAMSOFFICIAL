@@ -63,8 +63,8 @@ export const SopFileViewerModal: React.FC<SopFileViewerModalProps> = ({
 
   return (
     <>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-        <div className="relative w-full max-w-xl bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+        <div className="relative w-full h-full bg-white overflow-hidden flex flex-col">
           {/* Header */}
           <div className="flex items-start justify-between p-5 bg-slate-50 border-b border-slate-200">
             <div className="flex items-center gap-3">
@@ -234,8 +234,17 @@ export const SopFileViewerModal: React.FC<SopFileViewerModalProps> = ({
                         </a>
                       </>
                     ) : (
-                      /* Local Uploaded File Download */
+                      /* Local Uploaded File Preview & Download */
                       <>
+                        <button
+                          onClick={() => onPreviewDriveLink(file)}
+                          className="flex items-center gap-1 px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 rounded text-[11px] font-semibold transition-colors cursor-pointer"
+                          title="Preview document in fullscreen viewer"
+                        >
+                          <Eye className="w-3 h-3 text-sky-600" />
+                          <span>Preview</span>
+                        </button>
+
                         <a
                           href={file.fileData}
                           download={file.fileName}
